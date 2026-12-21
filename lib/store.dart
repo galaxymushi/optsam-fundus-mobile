@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
 import 'models.dart';
 
 /// Holds clinic records, clinic profile and preferences.
@@ -47,7 +48,7 @@ class ClinicStore extends ChangeNotifier {
       'Saturday',
       'Sunday',
     ];
-    return '${days[now.weekday - 1]}, $todayLabel';
+    return '${t(days[now.weekday - 1])}, $todayLabel';
   }
 
   String get doctorShort {

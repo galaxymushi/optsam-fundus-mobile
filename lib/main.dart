@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_state.dart';
+import 'l10n.dart';
 import 'models.dart';
 import 'screens/home_screen.dart';
 import 'screens/patients_screen.dart';
@@ -13,6 +15,7 @@ import 'screens/welcome_screen.dart';
 import 'store.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,10 +60,10 @@ class _AppShellState extends State<AppShell>
     with SingleTickerProviderStateMixin {
   int _index = 0;
 
-  // Short fade + lift each time a tab opens.
+  // Short fade + lift + scale each time a tab opens.
   late final AnimationController _tabAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: const Duration(milliseconds: 300),
     value: 1,
   );
 
@@ -70,15 +73,27 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  static const _tabs = [
-    _TabInfo('Home', Icons.home_outlined, Icons.home_rounded),
+  List<_TabInfo> get _tabs => [
     _TabInfo(
-      'Screen',
-      Icons.center_focus_weak_outlined,
-      Icons.center_focus_strong_rounded,
+      t('Home'),
+      AppIcons.house,
+      AppIcons.houseFill,
     ),
-    _TabInfo('Patients', Icons.people_outline_rounded, Icons.people_rounded),
-    _TabInfo('Settings', Icons.tune_rounded, Icons.tune_rounded),
+    _TabInfo(
+      t('Screen'),
+      AppIcons.crosshair,
+      AppIcons.crosshairFill,
+    ),
+    _TabInfo(
+      t('Patients'),
+      AppIcons.users,
+      AppIcons.usersFill,
+    ),
+    _TabInfo(
+      t('Settings'),
+      AppIcons.gear,
+      AppIcons.gearFill,
+    ),
   ];
 
   void _goTo(int index) {
@@ -90,30 +105,12 @@ class _AppShellState extends State<AppShell>
   void _openResult(Patient patient, {EyeSide? eye, int? quality}) {
     final latest = ClinicStore.instance.byId(patient.id) ?? patient;
     Navigator.of(context).push(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 280),
-        reverseTransitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (_, _, _) => ResultScreen(
+      BackdropScaleRoute<void>(
+        builder: (_) => ResultScreen(
           patient: latest,
           eye: eye ?? latest.eye,
           quality: quality,
         ),
-        transitionsBuilder: (_, animation, _, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.06, 0.02),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
       ),
     );
   }
@@ -135,28 +132,42 @@ class _AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.page,
-      appBar: _buildAppBar(context),
-      body: AnimatedBuilder(
-        animation: _tabAnim,
-        builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(_tabAnim.value);
-          return Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, 12 * (1 - t)),
-              child: child,
+    return ValueListenableBuilder<int>(
+      valueListenable: appLanguage,
+      builder: (context, _, _) {
+        final tabs = _tabs;
+        return Scaffold(
+          backgroundColor: AppColors.page,
+          appBar: _buildAppBar(context),
+          body: AnimatedBuilder(
+            animation: _tabAnim,
+            builder: (context, child) {
+              final v = _tabAnim.value;
+              final tCurve = Curves.easeOutCubic.transform(v);
+              return Opacity(
+                opacity: tCurve,
+                child: Transform.translate(
+                  offset: Offset(0, 14 * (1 - tCurve)),
+                  child: Transform.scale(
+                    scale: 0.985 + 0.015 * tCurve,
+                    child: child,
+                  ),
+                ),
+              );
+            },
+            child: ListenableBuilder(
+              listenable: ClinicStore.instance,
+              builder: (context, _) =>
+                  IndexedStack(index: _index, children: _buildScreens()),
             ),
-          );
-        },
-        child: ListenableBuilder(
-          listenable: ClinicStore.instance,
-          builder: (context, _) =>
-              IndexedStack(index: _index, children: _buildScreens()),
-        ),
-      ),
-      bottomNavigationBar: _BottomNav(index: _index, tabs: _tabs, onTap: _goTo),
+          ),
+          bottomNavigationBar: _BottomNav(
+            index: _index,
+            tabs: tabs,
+            onTap: _goTo,
+          ),
+        );
+      },
     );
   }
 
@@ -165,129 +176,146 @@ class _AppShellState extends State<AppShell>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.page,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x8C0B1229),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final query = controller.text;
-            final results = ClinicStore.instance.patients
-                .where((p) => p.matchesQuery(query))
-                .toList();
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 14,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderStrong,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
+        return Entrance(
+          offsetY: 30,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.page,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: StatefulBuilder(
+                builder: (context, setSheetState) {
+                  final query = controller.text;
+                  final results = ClinicStore.instance.patients
+                      .where((p) => p.matchesQuery(query))
+                      .toList();
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      top: 14,
+                      bottom: 16,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Find a patient',
-                    style: TextStyle(
-                      fontFamily: AppTheme.display,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    onChanged: (_) => setSheetState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'Search name or patient ID…',
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        size: 20,
-                        color: AppColors.hint,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: results.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 24),
-                            child: Center(
-                              child: Text(
-                                'No patient matches that search.',
-                                style: TextStyle(color: AppColors.muted),
-                              ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColors.borderStrong,
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: results.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, i) {
-                              final p = results[i];
-                              return AppCard(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                shadow: false,
-                                radius: 14,
-                                child: InkWell(
-                                  onTap: () {
-                                    Navigator.of(sheetContext).pop();
-                                    _openResult(p);
-                                  },
-                                  child: Row(
-                                    children: [
-                                      PersonAvatar(
-                                        initials: p.initials,
-                                        style: p.avatarStyle,
-                                        size: 36,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          t('Find a patient'),
+                          style: const TextStyle(
+                            fontFamily: AppTheme.display,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: controller,
+                          autofocus: true,
+                          onChanged: (_) => setSheetState(() {}),
+                          decoration: InputDecoration(
+                            hintText: t('Search name or patient ID…'),
+                            prefixIcon: const Icon(
+                              AppIcons.magnifyingGlass,
+                              size: 20,
+                              color: AppColors.hint,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Flexible(
+                          child: results.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 24,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      t('No patient matches that search.'),
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
+                                    ),
+                                  ),
+                                )
+                              : ListView.separated(
+                                  shrinkWrap: true,
+                                  itemCount: results.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 8),
+                                  itemBuilder: (context, i) {
+                                    final p = results[i];
+                                    return AppCard(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      shadow: false,
+                                      radius: 14,
+                                      child: InkWell(
+                                        onTap: () {
+                                          Navigator.of(sheetContext).pop();
+                                          _openResult(p);
+                                        },
+                                        child: Row(
                                           children: [
-                                            Text(
-                                              p.name,
-                                              style: AppText.personName,
+                                            PersonAvatar(
+                                              initials: p.initials,
+                                              style: p.avatarStyle,
+                                              size: 36,
                                             ),
-                                            Text(
-                                              '${p.id} · ${p.dateLabel}',
-                                              style: AppText.personMeta,
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    p.name,
+                                                    style: AppText.personName,
+                                                  ),
+                                                  Text(
+                                                    '${p.id} · ${t(p.dateLabel)}',
+                                                    style: AppText.personMeta,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
+                                            GradeChip(p.grade),
                                           ],
                                         ),
                                       ),
-                                      GradeChip(p.grade),
-                                    ],
-                                  ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
@@ -297,114 +325,134 @@ class _AppShellState extends State<AppShell>
     final pending = ClinicStore.instance.pendingReferralList;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.page,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x8C0B1229),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.borderStrong,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Pending referrals',
-                  style: TextStyle(
-                    fontFamily: AppTheme.display,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  pending.isEmpty
-                      ? 'All referrals are sent.'
-                      : '${pending.length} patient${pending.length == 1 ? '' : 's'} still need a referral.',
-                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-                const SizedBox(height: 12),
-                if (pending.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          color: AppColors.success,
-                          size: 20,
+        final pendingText = pending.length == 1
+            ? '${pending.length} ${t('Patient').toLowerCase()} ${t('still need a referral.~~one')}'
+            : '${pending.length} ${t('Patients').toLowerCase()} ${t('still need a referral.')}';
+        return Entrance(
+          offsetY: 30,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.page,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.borderStrong,
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                        SizedBox(width: 8),
-                        Text('Nothing pending right now.'),
-                      ],
+                      ),
                     ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: pending.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
-                        final p = pending[i];
-                        return AppCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          shadow: false,
-                          radius: 14,
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              _openResult(p);
-                            },
-                            child: Row(
-                              children: [
-                                PersonAvatar(
-                                  initials: p.initials,
-                                  style: p.avatarStyle,
-                                  size: 36,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.name, style: AppText.personName),
-                                      Text(
-                                        '${p.grade.label} · ${p.eye.label}',
-                                        style: AppText.personMeta,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: AppColors.hint,
-                                ),
-                              ],
+                    const SizedBox(height: 14),
+                    Text(
+                      t('Pending referrals'),
+                      style: const TextStyle(
+                        fontFamily: AppTheme.display,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      pending.isEmpty
+                          ? t('All referrals are sent.')
+                          : pendingText,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (pending.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              AppIcons.checkCircle,
+                              color: AppColors.success,
+                              size: 20,
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
+                            const SizedBox(width: 8),
+                            Text(t('Nothing pending right now.')),
+                          ],
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: pending.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, i) {
+                            final p = pending[i];
+                            return AppCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              shadow: false,
+                              radius: 14,
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.of(sheetContext).pop();
+                                  _openResult(p);
+                                },
+                                child: Row(
+                                  children: [
+                                    PersonAvatar(
+                                      initials: p.initials,
+                                      style: p.avatarStyle,
+                                      size: 36,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            p.name,
+                                            style: AppText.personName,
+                                          ),
+                                          Text(
+                                            '${p.grade.label} · ${p.eye.label}',
+                                            style: AppText.personMeta,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      AppIcons.caretRight,
+                                      color: AppColors.hint,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -417,16 +465,16 @@ class _AppShellState extends State<AppShell>
     String meta;
     switch (_index) {
       case 1:
-        title = 'New screening';
-        meta = 'Patient, image, review';
+        title = t('New screening');
+        meta = t('Patient, image, review');
         break;
       case 2:
-        title = 'Patients';
-        meta = 'Clinic records';
+        title = t('Patients');
+        meta = t('Clinic records');
         break;
       case 3:
-        title = 'Settings';
-        meta = 'Clinic, language, model';
+        title = t('Settings');
+        meta = t('Clinic, language, model');
         break;
       default:
         title = '';
@@ -437,7 +485,7 @@ class _AppShellState extends State<AppShell>
       backgroundColor: AppColors.page,
       elevation: 0,
       scrolledUnderElevation: 0,
-      toolbarHeight: 68,
+      toolbarHeight: 76,
       automaticallyImplyLeading: false,
       titleSpacing: 16,
       title: _index == 0
@@ -458,9 +506,9 @@ class _AppShellState extends State<AppShell>
                   style: const TextStyle(
                     fontFamily: AppTheme.display,
                     fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.navy,
-                    letterSpacing: -0.3,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -475,15 +523,15 @@ class _AppShellState extends State<AppShell>
             ),
       actions: [
         _TopIconButton(
-          icon: Icons.search_rounded,
-          label: 'Search patients',
+          icon: AppIcons.magnifyingGlass,
+          label: t('Search patients'),
           onTap: _openSearch,
         ),
         if (_index == 0) ...[
           const SizedBox(width: 8),
           _TopIconButton(
-            icon: Icons.notifications_none_rounded,
-            label: 'Pending referrals',
+            icon: AppIcons.bell,
+            label: t('Pending referrals'),
             onTap: _openNotifications,
           ),
         ],
@@ -632,7 +680,8 @@ class _NavItem extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
               decoration: BoxDecoration(
                 color: active ? AppColors.primarySoft : Colors.transparent,
@@ -641,10 +690,16 @@ class _NavItem extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    active ? tab.activeIcon : tab.icon,
-                    size: 22,
-                    color: color,
+                  AnimatedScale(
+                    scale: active ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      active ? tab.activeIcon : tab.icon,
+                      size: 22,
+                      color: color,
+                      fill: active ? 1 : 0,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(

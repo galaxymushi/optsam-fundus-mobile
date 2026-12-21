@@ -3,7 +3,9 @@ import 'package:fundus/app_state.dart';
 import 'package:fundus/main.dart';
 
 void main() {
-  testWidgets('Welcome screen language choice syncs with Settings', (tester) async {
+  testWidgets('English / Kiswahili switch changes screen text', (
+    tester,
+  ) async {
     appLanguage.value = 0;
     await tester.pumpWidget(const OptsamApp());
     await tester.pumpAndSettle();
@@ -12,29 +14,39 @@ void main() {
     expect(find.text('Get started'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
 
-    // Pick Kiswahili on the welcome screen.
+    // Pick Kiswahili on the welcome screen: text changes at once.
     await tester.tap(find.text('SW'));
     await tester.pumpAndSettle();
     expect(appLanguage.value, 1);
+    expect(find.text('Karibu\nOptsam Fundus'), findsOneWidget);
+    expect(find.text('Anza sasa'), findsOneWidget);
+    expect(find.text('Lugha'), findsOneWidget);
 
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.text('Anza sasa'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Screening overview'), findsOneWidget);
-    expect(find.text('Recent screenings'), findsOneWidget);
-    expect(find.text('Screen'), findsOneWidget);
+    expect(find.text('Muhtasari wa uchunguzi'), findsOneWidget);
+    expect(find.text('Uchunguzi wa hivi karibuni'), findsOneWidget);
+    expect(find.text('Chunguza'), findsOneWidget);
 
-    await tester.tap(find.text('Patients'));
+    await tester.tap(find.text('Wagonjwa'));
     await tester.pumpAndSettle();
-    expect(find.text('Every screening, kept with the person it belongs to.'), findsOneWidget);
+    expect(
+      find.text('Kila uchunguzi huhifadhiwa pamoja na mtu wake.'),
+      findsOneWidget,
+    );
 
-    // Settings uses the same shared choice, and changing it there updates the same value.
+    // Settings uses the same shared choice.
     expect(appLanguage.value, 1);
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Mipangilio'));
     await tester.pumpAndSettle();
-    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Lugha'), findsOneWidget);
+
+    // Switch back to English in Settings.
     await tester.tap(find.text('EN'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(appLanguage.value, 0);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Language'), findsOneWidget);
   });
 }

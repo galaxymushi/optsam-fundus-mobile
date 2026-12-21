@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
+import '../l10n.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -14,6 +15,7 @@ class LanguageToggle extends StatelessWidget {
   const LanguageToggle({super.key, this.showToast = true});
 
   void _select(BuildContext context, int index) {
+    if (appLanguage.value == index) return;
     appLanguage.value = index;
     SharedPreferences.getInstance()
         .then((prefs) => prefs.setInt('app_language', index))
@@ -21,7 +23,7 @@ class LanguageToggle extends StatelessWidget {
     if (!showToast) return;
     showAppToast(
       context,
-      index == 0 ? 'Language set to English' : 'Language set to Kiswahili. Screen text translation is still in progress.',
+      index == 0 ? t('Language set to English') : t('Language set to Kiswahili'),
     );
   }
 
@@ -69,7 +71,8 @@ class _SegSmall extends StatelessWidget {
                 color: i == selected ? AppColors.primary : AppColors.surface,
                 child: InkWell(
                   onTap: () => onChanged(i),
-                  child: Padding(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 7,

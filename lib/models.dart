@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n.dart';
 import 'theme.dart';
 
 enum DrGrade { none, mild, moderate, severe, pdr }
@@ -8,13 +9,13 @@ extension DrGradeX on DrGrade {
   String get label {
     switch (this) {
       case DrGrade.none:
-        return 'No DR';
+        return t('No DR');
       case DrGrade.mild:
-        return 'Mild NPDR';
+        return t('Mild NPDR');
       case DrGrade.moderate:
-        return 'Moderate NPDR';
+        return t('Moderate NPDR');
       case DrGrade.severe:
-        return 'Severe NPDR';
+        return t('Severe NPDR');
       case DrGrade.pdr:
         return 'PDR';
     }
@@ -23,13 +24,13 @@ extension DrGradeX on DrGrade {
   String get shortLabel {
     switch (this) {
       case DrGrade.none:
-        return 'No DR';
+        return t('No DR');
       case DrGrade.mild:
-        return 'Mild';
+        return t('Mild');
       case DrGrade.moderate:
-        return 'Moderate';
+        return t('Moderate');
       case DrGrade.severe:
-        return 'Severe';
+        return t('Severe');
       case DrGrade.pdr:
         return 'PDR';
     }
@@ -71,7 +72,8 @@ extension DrGradeX on DrGrade {
 enum EyeSide { od, os }
 
 extension EyeSideX on EyeSide {
-  String get label => this == EyeSide.od ? 'Right eye (OD)' : 'Left eye (OS)';
+  String get label =>
+      t(this == EyeSide.od ? 'Right eye (OD)' : 'Left eye (OS)');
   String get code => this == EyeSide.od ? 'OD' : 'OS';
 }
 

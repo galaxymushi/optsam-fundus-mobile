@@ -8,10 +8,11 @@ Working app shell with demo AI grading. Camera capture, gallery upload, patient 
 
 ## What works
 
-- Welcome: official logo, launch reveal, English / Kiswahili choice (saved), Get started.
+- Welcome: official logo, launch reveal, English / Kiswahili choice (saved), Get started. All screens switch language at once.
+- Look: Clash Display headings with Inter body text, Material Symbols Rounded icons, scale + fade transitions and staggered entrance motion.
 - Home: real counts from saved records, recent screenings, week chart, pending referrals, needs-attention card.
-- Screen: patient form, eye choice, camera capture, gallery upload, image preview, resolution-based quality score, analyze step. New records are saved on the phone.
-- Result: grade, confidence donut, findings, referral advice. Save, mark referral sent, copy or share the report.
+- Screen: patient form, eye choice, camera capture, gallery upload, real fundus photo preview (bundled sample from Wikimedia Commons), resolution-based quality score, analyze step. New records are saved on the phone.
+- Result: fundus photo preview, grade, confidence donut, findings, referral advice. Save, mark referral sent, copy or share the report.
 - Patients: search, All / Needs referral / Normal filters, saved records.
 - Settings: edit clinic profile, language, privacy info, offline mode. All saved on the phone.
 - Search icon: find any patient and open the result. Bell icon: pending referrals.
@@ -19,7 +20,7 @@ Working app shell with demo AI grading. Camera capture, gallery upload, patient 
 ## Not connected yet
 
 - AI grading model (grades are demo output, chosen from the image bytes).
-- Real fundus camera SDK, server sync and Kiswahili screen translation.
+- Real fundus camera SDK and server sync.
 
 ## Build
 

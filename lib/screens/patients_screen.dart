@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import '../icons.dart';
 
+import '../app_state.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 
 enum _PatientFilter { all, referral, normal }
 
@@ -45,26 +49,45 @@ class _PatientsScreenState extends State<PatientsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: appLanguage,
+      builder: (context, _, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final list = _visible;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Records'),
-          const SizedBox(height: 6),
-          Text('Patients', style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: 6),
-          const Text(
-            'Every screening, kept with the person it belongs to.',
-            style: AppText.screenSub,
-          ),
-          const SizedBox(height: 14),
-          AppButton(
-            label: 'New screening',
-            icon: Icons.add_rounded,
-            expand: true,
-            onPressed: widget.onNewScreening,
+          Entrance(
+            offsetY: 10,
+            scale: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Eyebrow(t('Records')),
+                const SizedBox(height: 6),
+                Text(
+                  t('Patients'),
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t('Every screening, kept with the person it belongs to.'),
+                  style: AppText.screenSub,
+                ),
+                const SizedBox(height: 14),
+                AppButton(
+                  label: t('New screening'),
+                  icon: AppIcons.plus,
+                  expand: true,
+                  onPressed: widget.onNewScreening,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -74,9 +97,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search patient or ID…',
+              hintText: t('Search patient or ID…'),
               prefixIcon: const Icon(
-                Icons.search_rounded,
+                AppIcons.magnifyingGlass,
                 size: 20,
                 color: AppColors.hint,
               ),
@@ -84,9 +107,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Clear search',
+                      tooltip: t('Clear search'),
                       icon: const Icon(
-                        Icons.close_rounded,
+                        AppIcons.x,
                         size: 18,
                         color: AppColors.muted,
                       ),
@@ -105,17 +128,17 @@ class _PatientsScreenState extends State<PatientsScreen> {
             runSpacing: 8,
             children: [
               _FilterChip(
-                label: 'All',
+                label: t('All'),
                 selected: _filter == _PatientFilter.all,
                 onTap: () => setState(() => _filter = _PatientFilter.all),
               ),
               _FilterChip(
-                label: 'Needs referral',
+                label: t('Needs referral'),
                 selected: _filter == _PatientFilter.referral,
                 onTap: () => setState(() => _filter = _PatientFilter.referral),
               ),
               _FilterChip(
-                label: 'Normal',
+                label: t('Normal'),
                 selected: _filter == _PatientFilter.normal,
                 onTap: () => setState(() => _filter = _PatientFilter.normal),
               ),
@@ -126,19 +149,22 @@ class _PatientsScreenState extends State<PatientsScreen> {
           if (list.isEmpty)
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
-              child: const Center(
+              child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.search_off_rounded,
+                    const Icon(
+                      AppIcons.magnifyingGlassMinus,
                       size: 30,
                       color: AppColors.hint,
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'No patients match that search.',
+                      t('No patients match that search.'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -191,7 +217,8 @@ class _FilterChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
@@ -266,7 +293,7 @@ class _PatientRow extends StatelessWidget {
               GradeChip(patient.grade),
               const SizedBox(width: 2),
               const Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.caretRight,
                 size: 20,
                 color: AppColors.primary,
               ),

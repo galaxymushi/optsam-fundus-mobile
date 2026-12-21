@@ -31,7 +31,7 @@ class AppColors {
 }
 
 class AppTheme {
-  static const display = 'Poppins';
+  static const display = 'ClashDisplay';
   static const body = 'Inter';
 
   static ThemeData get light {

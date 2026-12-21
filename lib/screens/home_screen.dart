@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import '../icons.dart';
 
+import '../app_state.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import '../widgets/retina_art.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -18,6 +22,13 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: appLanguage,
+      builder: (context, _, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final store = ClinicStore.instance;
     final patients = store.patients;
     final recent = patients.take(4).toList();
@@ -33,10 +44,10 @@ class HomeScreen extends StatelessWidget {
         : store.pendingReferralList.first;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? t('Good morning')
         : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+        ? t('Good afternoon')
+        : t('Good evening');
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -44,188 +55,236 @@ class HomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Greeting (the app bar carries the logo on this tab).
-          Text(
-            '$greeting, ${store.doctorShort}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${store.todayLongLabel} · ${store.clinicName}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+          Entrance(
+            offsetY: 10,
+            scale: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$greeting, ${store.doctorShort}',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${store.todayLongLabel} · ${store.clinicName}',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 18),
 
-          const Eyebrow(
-            'Today at a glance',
-            icon: Icons.verified_user_outlined,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Screening overview',
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Capture, grade and refer retinal images. Every result stays attached to the patient record.',
-            style: AppText.screenSub,
-          ),
-          const SizedBox(height: 14),
-          AppButton(
-            label: 'New screening',
-            icon: Icons.add_rounded,
-            expand: true,
-            onPressed: () => onNavigate(1),
-          ),
-          const SizedBox(height: 20),
-
-          _StatCard(
-            label: 'Screenings today',
-            value: '${store.screeningsOnDate(store.todayLabel)}',
-            icon: Icons.center_focus_weak_outlined,
-            note: 'Saved on this device',
-          ),
-          const SizedBox(height: 12),
-          _StatCard(
-            label: 'Referrals pending',
-            value: '${store.pendingReferrals}',
-            icon: Icons.warning_amber_rounded,
-            note: store.pendingReferrals == 0
-                ? 'All referrals are sent'
-                : 'Open the bell to review them',
-          ),
-          const SizedBox(height: 12),
-          _StatCard(
-            label: 'Patients on record',
-            value: '${patients.length}',
-            icon: Icons.people_outline_rounded,
-            note: 'Stored on this phone',
+          Entrance(
+            delay: const Duration(milliseconds: 60),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Eyebrow(
+                  t('Today at a glance'),
+                  icon: AppIcons.shieldCheck,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t('Screening overview'),
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t(
+                    'Capture, grade and refer retinal images. Every result stays attached to the patient record.',
+                  ),
+                  style: AppText.screenSub,
+                ),
+                const SizedBox(height: 14),
+                AppButton(
+                  label: t('New screening'),
+                  icon: AppIcons.plus,
+                  expand: true,
+                  onPressed: () => onNavigate(1),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
 
-          _CtaCard(onStart: () => onNavigate(1)),
+          Entrance(
+            delay: const Duration(milliseconds: 110),
+            child: _StatCard(
+              label: t('Screenings today'),
+              value: '${store.screeningsOnDate(store.todayLabel)}',
+              icon: AppIcons.crosshair,
+              note: t('Saved on this device'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Entrance(
+            delay: const Duration(milliseconds: 150),
+            child: _StatCard(
+              label: t('Referrals pending'),
+              value: '${store.pendingReferrals}',
+              icon: AppIcons.warning,
+              note: store.pendingReferrals == 0
+                  ? t('All referrals are sent')
+                  : t('Open the bell to review them'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Entrance(
+            delay: const Duration(milliseconds: 190),
+            child: _StatCard(
+              label: t('Patients on record'),
+              value: '${patients.length}',
+              icon: AppIcons.users,
+              note: t('Stored on this phone'),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          Entrance(
+            delay: const Duration(milliseconds: 230),
+            child: _CtaCard(onStart: () => onNavigate(1)),
+          ),
 
           const SizedBox(height: 24),
 
           SectionHeader(
-            'Recent screenings',
-            trailing: LinkButton('View all', onPressed: () => onNavigate(2)),
+            t('Recent screenings'),
+            trailing: LinkButton(
+              t('View all'),
+              onPressed: () => onNavigate(2),
+            ),
           ),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0; i < recent.length; i++) ...[
-                  _RecentRow(
-                    patient: recent[i],
-                    onTap: () => onOpenResult(recent[i]),
-                  ),
-                  if (i < recent.length - 1)
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.border,
+          Entrance(
+            delay: const Duration(milliseconds: 260),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < recent.length; i++) ...[
+                    _RecentRow(
+                      patient: recent[i],
+                      onTap: () => onOpenResult(recent[i]),
                     ),
+                    if (i < recent.length - 1)
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: AppColors.border,
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 24),
 
-          _WeekCard(counts: store.weeklyCounts()),
+          Entrance(
+            delay: const Duration(milliseconds: 300),
+            child: _WeekCard(counts: store.weeklyCounts()),
+          ),
           const SizedBox(height: 16),
 
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionHeader('Needs attention'),
-                if (urgent == null)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.successSoft,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFC9E9D8)),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 19,
-                          color: AppColors.success,
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'No urgent cases. All high-grade patients are referred.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF1B5E3D),
+          Entrance(
+            delay: const Duration(milliseconds: 340),
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionHeader(t('Needs attention')),
+                  if (urgent == null)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.successSoft,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFC9E9D8)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            AppIcons.checkCircle,
+                            size: 19,
+                            color: AppColors.success,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              t(
+                                'No urgent cases. All high-grade patients are referred.',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF1B5E3D),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.dangerSoft,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFF6CFCF)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 2),
-                          child: Icon(
-                            Icons.warning_amber_rounded,
-                            size: 19,
-                            color: AppColors.danger,
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerSoft,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFF6CFCF)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(
+                              AppIcons.warning,
+                              size: 19,
+                              color: AppColors.danger,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                urgent.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                  color: Color(0xFF8A1F1F),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  urgent.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    color: Color(0xFF8A1F1F),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${urgent.grade.label} · ${urgent.eye.label} · ${urgent.referred ? 'referral sent' : 'needs referral'}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFFA64B4B),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${urgent.grade.label} · ${urgent.eye.code} · ${urgent.referred ? t('referral sent') : t('needs referral')}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: Color(0xFFA64B4B),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              LinkButton(
-                                'Open result',
-                                color: const Color(0xFFA61B1B),
-                                trailingIcon: null,
-                                onPressed: () => onOpenResult(urgent!),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                LinkButton(
+                                  t('Open result'),
+                                  color: const Color(0xFFA61B1B),
+                                  trailingIcon: null,
+                                  onPressed: () => onOpenResult(urgent!),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
 
-          const _TipCard(),
+          const Entrance(
+            delay: Duration(milliseconds: 380),
+            child: _TipCard(),
+          ),
         ],
       ),
     );
@@ -247,11 +306,6 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final noteWidget = Text(
-      note,
-      style: const TextStyle(fontSize: 12, color: AppColors.muted),
-    );
-
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
@@ -281,19 +335,27 @@ class _StatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: AppTheme.display,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
-              height: 1.05,
-              letterSpacing: -0.9,
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => Text(
+              value,
+              style: TextStyle(
+                fontFamily: AppTheme.display,
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy.withValues(alpha: 0.25 + 0.75 * v),
+                height: 1.05,
+                letterSpacing: -0.6,
+              ),
             ),
           ),
           const SizedBox(height: 6),
-          noteWidget,
+          Text(
+            note,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ],
       ),
     );
@@ -338,56 +400,61 @@ class _CtaCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Start a screening in under two minutes',
-                  style: TextStyle(
+                Text(
+                  t('Start a screening in under two minutes'),
+                  style: const TextStyle(
                     fontFamily: AppTheme.display,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 21,
-                    height: 1.2,
-                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 22,
+                    height: 1.18,
+                    letterSpacing: -0.3,
                     color: Colors.white,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Capture with the camera or upload a fundus photo, then review the findings and decide on referral.',
-                  style: TextStyle(
+                Text(
+                  t(
+                    'Capture with the camera or upload a fundus photo, then review the findings and decide on referral.',
+                  ),
+                  style: const TextStyle(
                     fontSize: 13.5,
                     height: 1.5,
                     color: Color(0xF2FFFFFF),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(13),
-                  child: InkWell(
-                    onTap: onStart,
+                PressScale(
+                  scale: 0.95,
+                  child: Material(
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(13),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.center_focus_weak_rounded,
-                            size: 18,
-                            color: AppColors.primaryDeep,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Open the camera',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
+                    child: InkWell(
+                      onTap: onStart,
+                      borderRadius: BorderRadius.circular(13),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              AppIcons.camera,
+                              size: 18,
                               color: AppColors.primaryDeep,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Text(
+                              t('Open the camera'),
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryDeep,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -409,10 +476,12 @@ class _RecentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final eyeShort = patient.eye == EyeSide.od
-        ? 'Right eye (OD)'
-        : 'Left eye (OS)';
-    final sexShort = patient.sex == 'Female' ? 'F' : 'M';
+    final eyeShort = patient.eye.label;
+    final sexShort = patient.sex == 'Female'
+        ? 'F'
+        : patient.sex == 'Male'
+        ? 'M'
+        : t(patient.sex);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -453,14 +522,14 @@ class _RecentRow extends StatelessWidget {
                   GradeChip(patient.grade),
                   const SizedBox(height: 5),
                   Text(
-                    patient.timeLabel,
+                    t(patient.timeLabel),
                     style: const TextStyle(fontSize: 12, color: AppColors.hint),
                   ),
                 ],
               ),
               const SizedBox(width: 2),
               const Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.caretRight,
                 size: 18,
                 color: AppColors.hint,
               ),
@@ -497,11 +566,11 @@ class _WeekCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Screenings this week',
-            style: TextStyle(
+          Text(
+            t('Screenings this week'),
+            style: const TextStyle(
               fontFamily: AppTheme.display,
-              fontSize: 15,
+              fontSize: 15.5,
               fontWeight: FontWeight.w600,
               color: AppColors.navy,
             ),
@@ -520,20 +589,27 @@ class _WeekCard extends StatelessWidget {
                         Expanded(
                           child: Align(
                             alignment: Alignment.bottomCenter,
-                            child: FractionallySizedBox(
-                              heightFactor: _barFactor(i),
-                              child: Container(
-                                width: 24,
-                                decoration: BoxDecoration(
-                                  color: i == 0
-                                      ? AppColors.primary
-                                      : AppColors.primary100,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(6),
-                                    bottom: Radius.circular(3),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0.04, end: _barFactor(i)),
+                              duration: Duration(milliseconds: 520 + i * 55),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, factor, _) =>
+                                  FractionallySizedBox(
+                                    heightFactor: factor,
+                                    child: Container(
+                                      width: 24,
+                                      decoration: BoxDecoration(
+                                        color: i == 6
+                                            ? AppColors.primary
+                                            : AppColors.primary100,
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                              top: Radius.circular(6),
+                                              bottom: Radius.circular(3),
+                                            ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
                             ),
                           ),
                         ),
@@ -573,25 +649,27 @@ class _TipCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow(
-            'Capture tip',
-            icon: Icons.auto_awesome_outlined,
-            color: Color(0xFF8FB4FF),
+          Eyebrow(
+            t('Capture tip'),
+            icon: AppIcons.sparkle,
+            color: const Color(0xFF8FB4FF),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Dilate before you shoot',
-            style: TextStyle(
+          Text(
+            t('Dilate before you shoot'),
+            style: const TextStyle(
               fontFamily: AppTheme.display,
-              fontSize: 16,
+              fontSize: 16.5,
               fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Dilated pupils give the camera a wider view of the retina and cut down on grading uncertainty - especially with cataracts or small pupils.',
-            style: TextStyle(
+          Text(
+            t(
+              'Dilated pupils give the camera a wider view of the retina and cut down on grading uncertainty - especially with cataracts or small pupils.',
+            ),
+            style: const TextStyle(
               fontSize: 13,
               height: 1.55,
               color: Color(0xFFB9C4DE),

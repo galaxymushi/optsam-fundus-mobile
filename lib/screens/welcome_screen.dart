@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../icons.dart';
 
+import '../app_state.dart';
+import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/language_toggle.dart';
+import '../widgets/motion.dart';
 import '../main.dart';
 
 /// First screen the user sees. On launch the welcome screen is revealed
@@ -37,18 +41,17 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   void _enterApp(BuildContext context) {
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 320),
-        pageBuilder: (_, _, _) => const AppShell(),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
-      ),
+      BackdropScaleRoute<void>(builder: (_) => const AppShell()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final content = _WelcomeContent(onGetStarted: () => _enterApp(context));
+    final content = ValueListenableBuilder<int>(
+      valueListenable: appLanguage,
+      builder: (context, _, _) =>
+          _WelcomeContent(onGetStarted: () => _enterApp(context)),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.page,
@@ -79,7 +82,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       center: center,
                       radius: maxRadius * t,
                     ),
-                    child: content,
+                    child: Opacity(
+                      opacity: t.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: 0.96 + 0.04 * t,
+                        child: content,
+                      ),
+                    ),
                   ),
                 ],
               );
@@ -111,27 +120,30 @@ class _LaunchVeil extends StatelessWidget {
       child: Center(
         child: Opacity(
           opacity: opacity.clamp(0.0, 1.0),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppColors.border),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x240A5FF2),
-                  blurRadius: 40,
-                  offset: Offset(0, 18),
-                  spreadRadius: -18,
-                ),
-              ],
-            ),
-            child: Image.asset(
-              'assets/images/optsam_logo.png',
-              height: 84,
-              fit: BoxFit.contain,
-              semanticLabel: 'Optsam Fundus',
+          child: Transform.scale(
+            scale: 0.92 + 0.08 * opacity.clamp(0.0, 1.0),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: AppColors.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x240A5FF2),
+                    blurRadius: 40,
+                    offset: Offset(0, 18),
+                    spreadRadius: -18,
+                  ),
+                ],
+              ),
+              child: Image.asset(
+                'assets/images/optsam_logo.png',
+                height: 84,
+                fit: BoxFit.contain,
+                semanticLabel: 'Optsam Fundus',
+              ),
             ),
           ),
         ),
@@ -191,67 +203,96 @@ class _WelcomeContent extends StatelessWidget {
                           children: [
                             const Spacer(flex: 2),
                             // Official logo in a clean white tile.
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                                vertical: 26,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(26),
-                                border: Border.all(color: AppColors.border),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x240A5FF2),
-                                    blurRadius: 40,
-                                    offset: Offset(0, 18),
-                                    spreadRadius: -18,
-                                  ),
-                                ],
-                              ),
-                              child: Image.asset(
-                                'assets/images/optsam_logo.png',
-                                height: 84,
-                                fit: BoxFit.contain,
-                                semanticLabel: 'Optsam Fundus',
+                            Entrance(
+                              scale: false,
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 26,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(26),
+                                  border: Border.all(color: AppColors.border),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x240A5FF2),
+                                      blurRadius: 40,
+                                      offset: Offset(0, 18),
+                                      spreadRadius: -18,
+                                    ),
+                                  ],
+                                ),
+                                child: Image.asset(
+                                  'assets/images/optsam_logo.png',
+                                  height: 84,
+                                  fit: BoxFit.contain,
+                                  semanticLabel: 'Optsam Fundus',
+                                ),
                               ),
                             ),
                             const SizedBox(height: 30),
-                            const Eyebrow(
-                              'Eye screening companion',
-                              icon: Icons.visibility_rounded,
+                            Entrance(
+                              delay: const Duration(milliseconds: 90),
+                              child: Eyebrow(
+                                t('Eye screening companion'),
+                                icon: AppIcons.eye,
+                              ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
-                              'Welcome to\nOptsam Fundus',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineLarge
-                                  ?.copyWith(fontSize: 30),
+                            Entrance(
+                              delay: const Duration(milliseconds: 150),
+                              child: Text(
+                                t('Welcome to\nOptsam Fundus'),
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.headlineLarge
+                                    ?.copyWith(fontSize: 31, height: 1.12),
+                              ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
-                              'Screen, grade and refer retinal images with confidence. Built for clinics in the field.',
-                              textAlign: TextAlign.center,
-                              style: AppText.screenSub,
+                            Entrance(
+                              delay: const Duration(milliseconds: 210),
+                              child: Text(
+                                t(
+                                  'Screen, grade and refer retinal images with confidence. Built for clinics in the field.',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: AppText.screenSub,
+                              ),
                             ),
                             const SizedBox(height: 28),
-                            const _Feature(
-                              icon: Icons.center_focus_weak_rounded,
-                              title: 'Guided screening',
-                              text: 'Capture or load a fundus image with a clear quality check.',
+                            Entrance(
+                              delay: const Duration(milliseconds: 260),
+                              child: _Feature(
+                                icon: AppIcons.crosshair,
+                                title: t('Guided screening'),
+                                text: t(
+                                  'Capture or load a fundus image with a clear quality check.',
+                                ),
+                              ),
                             ),
                             const SizedBox(height: 12),
-                            const _Feature(
-                              icon: Icons.auto_awesome_rounded,
-                              title: 'Instant grading',
-                              text: 'See the DR grade, confidence and findings in seconds.',
+                            Entrance(
+                              delay: const Duration(milliseconds: 320),
+                              child: _Feature(
+                                icon: AppIcons.sparkle,
+                                title: t('Instant grading'),
+                                text: t(
+                                  'See the DR grade, confidence and findings in seconds.',
+                                ),
+                              ),
                             ),
                             const SizedBox(height: 12),
-                            const _Feature(
-                              icon: Icons.people_outline_rounded,
-                              title: 'Patient records',
-                              text: 'Keep every screening with the person it belongs to.',
+                            Entrance(
+                              delay: const Duration(milliseconds: 380),
+                              child: _Feature(
+                                icon: AppIcons.users,
+                                title: t('Patient records'),
+                                text: t(
+                                  'Keep every screening with the person it belongs to.',
+                                ),
+                              ),
                             ),
                             const Spacer(flex: 2),
                           ],
@@ -268,22 +309,22 @@ class _WelcomeContent extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Language',
-                                  style: TextStyle(
+                                  t('Language'),
+                                  style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.ink,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
-                                  'Choose English or Kiswahili',
-                                  style: TextStyle(
+                                  t('Choose English or Kiswahili'),
+                                  style: const TextStyle(
                                     fontSize: 12.5,
                                     color: AppColors.muted,
                                   ),
@@ -297,15 +338,15 @@ class _WelcomeContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       AppButton(
-                        label: 'Get started',
-                        icon: Icons.arrow_forward_rounded,
+                        label: t('Get started'),
+                        icon: AppIcons.arrowRight,
                         expand: true,
                         onPressed: onGetStarted,
                       ),
                       const SizedBox(height: 10),
-                      const Text(
-                        'Demo data · No sign-in needed',
-                        style: TextStyle(
+                      Text(
+                        t('Demo data · No sign-in needed'),
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.muted,
                         ),

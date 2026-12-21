@@ -1,15 +1,17 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import '../icons.dart';
 
+import '../app_state.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/retina_art.dart';
 
 class ScreeningScreen extends StatefulWidget {
   final void Function(Patient patient, EyeSide eye, int quality) onAnalyzed;
@@ -92,9 +94,9 @@ class _ScreeningScreenState extends State<ScreeningScreen>
   }
 
   String get _qualityWord {
-    if (_quality >= 85) return 'Good';
-    if (_quality >= 65) return 'Fair';
-    return 'Low';
+    if (_quality >= 85) return t('Good');
+    if (_quality >= 65) return t('Fair');
+    return t('Low');
   }
 
   Color get _qualityColor {
@@ -139,8 +141,12 @@ class _ScreeningScreenState extends State<ScreeningScreen>
       showAppToast(
         context,
         camera
-            ? 'Could not open the camera. Check the camera permission, or use Upload.'
-            : 'Could not open the gallery. Check the photo permission, or use Capture.',
+            ? t(
+                'Could not open the camera. Check the camera permission, or use Upload.',
+              )
+            : t(
+                'Could not open the gallery. Check the photo permission, or use Capture.',
+              ),
       );
     }
   }
@@ -204,6 +210,13 @@ class _ScreeningScreenState extends State<ScreeningScreen>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: appLanguage,
+      builder: (context, _, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       child: Form(
@@ -211,15 +224,17 @@ class _ScreeningScreenState extends State<ScreeningScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Eyebrow('Step 1 of 3'),
+            Eyebrow(t('Step 1 of 3')),
             const SizedBox(height: 6),
             Text(
-              'New screening',
+              t('New screening'),
               style: Theme.of(context).textTheme.headlineLarge,
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Confirm who you are screening, then capture or upload the fundus image.',
+            Text(
+              t(
+                'Confirm who you are screening, then capture or upload the fundus image.',
+              ),
               style: AppText.screenSub,
             ),
             const SizedBox(height: 16),
@@ -229,20 +244,20 @@ class _ScreeningScreenState extends State<ScreeningScreen>
               spacing: 6,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: const [
-                _StepPill(number: 1, label: 'Patient', current: true),
-                Icon(
-                  Icons.chevron_right_rounded,
+              children: [
+                _StepPill(number: 1, label: t('Patient'), current: true),
+                const Icon(
+                  AppIcons.caretRight,
                   size: 16,
                   color: AppColors.borderStrong,
                 ),
-                _StepPill(number: 2, label: 'Image', current: false),
-                Icon(
-                  Icons.chevron_right_rounded,
+                _StepPill(number: 2, label: t('Image'), current: false),
+                const Icon(
+                  AppIcons.caretRight,
                   size: 16,
                   color: AppColors.borderStrong,
                 ),
-                _StepPill(number: 3, label: 'Review', current: false),
+                _StepPill(number: 3, label: t('Review'), current: false),
               ],
             ),
             const SizedBox(height: 18),
@@ -253,21 +268,21 @@ class _ScreeningScreenState extends State<ScreeningScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CardHead(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Patient details',
-                    subtitle: 'Saved to the clinic record',
+                  CardHead(
+                    icon: AppIcons.user,
+                    title: t('Patient details'),
+                    subtitle: t('Saved to the clinic record'),
                   ),
                   const SizedBox(height: 16),
-                  _FieldLabel('Full name'),
+                  _FieldLabel(t('Full name')),
                   TextFormField(
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      hintText: 'Patient full name',
+                    decoration: InputDecoration(
+                      hintText: t('Patient full name'),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Enter the patient name'
+                        ? t('Enter the patient name')
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -278,20 +293,20 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _FieldLabel('Age'),
+                            _FieldLabel(t('Age')),
                             TextFormField(
                               controller: _ageController,
                               keyboardType: TextInputType.number,
                               inputFormatters: [
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
-                              decoration: const InputDecoration(
-                                hintText: 'Age',
+                              decoration: InputDecoration(
+                                hintText: t('Age'),
                               ),
                               validator: (v) {
                                 final n = int.tryParse(v ?? '');
                                 if (n == null || n < 1 || n > 120) {
-                                  return 'Enter a valid age';
+                                  return t('Enter a valid age');
                                 }
                                 return null;
                               },
@@ -304,18 +319,18 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _FieldLabel('Sex'),
+                            _FieldLabel(t('Sex')),
                             DropdownButtonFormField<String>(
                               initialValue: _sex,
                               icon: const Icon(
-                                Icons.expand_more_rounded,
+                                AppIcons.caretDown,
                                 color: AppColors.muted,
                               ),
                               items: const ['Female', 'Male', 'Other']
                                   .map(
                                     (s) => DropdownMenuItem(
                                       value: s,
-                                      child: Text(s),
+                                      child: Text(t(s)),
                                     ),
                                   )
                                   .toList(),
@@ -328,7 +343,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _FieldLabel('Patient ID'),
+                  _FieldLabel(t('Patient ID')),
                   TextFormField(
                     controller: _idController,
                     decoration: InputDecoration(
@@ -336,7 +351,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _FieldLabel('Diabetes history'),
+                  _FieldLabel(t('Diabetes history')),
                   Wrap(
                     spacing: 7,
                     runSpacing: 7,
@@ -347,7 +362,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                         'Unknown',
                       ])
                         _HistoryChip(
-                          label: option,
+                          label: t(option),
                           selected: _history == option,
                           onTap: () => setState(() => _history = option),
                         ),
@@ -365,11 +380,11 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CardHead(
-                    icon: Icons.photo_camera_outlined,
-                    title: 'Fundus image',
+                    icon: AppIcons.camera,
+                    title: t('Fundus image'),
                     subtitle: _imagePath == null
-                        ? 'Sample image · capture or upload a real photo'
-                        : 'Photo captured · ready for review',
+                        ? t('Sample image · capture or upload a real photo')
+                        : t('Photo captured · ready for review'),
                   ),
                   const SizedBox(height: 16),
                   _CaptureStage(
@@ -385,7 +400,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                     children: [
                       Expanded(
                         child: _EyeButton(
-                          label: 'Right eye (OD)',
+                          label: t('Right eye (OD)'),
                           selected: _eye == EyeSide.od,
                           onTap: () => setState(() => _eye = EyeSide.od),
                         ),
@@ -393,7 +408,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: _EyeButton(
-                          label: 'Left eye (OS)',
+                          label: t('Left eye (OS)'),
                           selected: _eye == EyeSide.os,
                           onTap: () => setState(() => _eye = EyeSide.os),
                         ),
@@ -406,9 +421,9 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Image quality',
-                        style: TextStyle(
+                      Text(
+                        t('Image quality'),
+                        style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: AppColors.muted,
@@ -434,25 +449,33 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: _quality / 100,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            gradient: LinearGradient(
-                              colors: [_qualityColor, _qualityColor],
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.05, end: _quality / 100),
+                        duration: const Duration(milliseconds: 650),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, factor, _) =>
+                            FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: factor,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  color: _qualityColor,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     _imagePath == null
-                        ? 'Sample image in use. Capture or upload to screen a real photo.'
-                        : 'Quality score is a simple resolution check until the model is connected.',
+                        ? t(
+                            'Sample image in use. Capture or upload to screen a real photo.',
+                          )
+                        : t(
+                            'Quality score is a simple resolution check until the model is connected.',
+                          ),
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: AppColors.hint,
@@ -467,17 +490,22 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                   const SizedBox(height: 16),
 
                   AppButton(
-                    label: _analyzing ? 'Analyzing image…' : 'Analyze image',
-                    icon: Icons.auto_awesome_outlined,
+                    label: _analyzing
+                        ? t('Analyzing image…')
+                        : t('Analyze image'),
+                    icon: AppIcons.sparkle,
                     expand: true,
                     loading: _analyzing,
                     onPressed: _analyzing ? null : _startAnalysis,
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Demo grading · model not connected yet',
-                      style: TextStyle(fontSize: 12, color: AppColors.hint),
+                      t('Demo grading · model not connected yet'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.hint,
+                      ),
                     ),
                   ),
 
@@ -495,10 +523,8 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                                 color: AppColors.page,
                                 child: FractionallySizedBox(
                                   alignment: Alignment.centerLeft,
-                                  widthFactor: _progressController.value.clamp(
-                                    0.02,
-                                    1.0,
-                                  ),
+                                  widthFactor: _progressController.value
+                                      .clamp(0.02, 1.0),
                                   child: Container(
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(999),
@@ -518,7 +544,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  _progressLabel,
+                                  t(_progressLabel),
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.muted,
@@ -583,7 +609,8 @@ class _StepPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: current ? AppColors.primarySoft : AppColors.surface,
@@ -648,7 +675,8 @@ class _HistoryChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
@@ -693,7 +721,8 @@ class _EyeButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
@@ -706,8 +735,9 @@ class _EyeButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.visibility_outlined,
+                  AppIcons.eye,
                   size: 17,
+                  fill: selected ? 1 : 0,
                   color: selected ? AppColors.primaryDeep : AppColors.muted,
                 ),
                 const SizedBox(width: 6),
@@ -764,27 +794,27 @@ class _CaptureStage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (hasImage)
-              Image.file(File(imagePath!), fit: BoxFit.cover)
-            else ...[
-              Positioned.fill(
-                child: CustomPaint(painter: _DashedFramePainter()),
-              ),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final size = (constraints.maxHeight * 0.96).clamp(
-                        120.0,
-                        230.0,
-                      );
-                      return RetinaArt(size: size);
-                    },
-                  ),
+            Positioned.fill(
+              child: CustomPaint(painter: _DashedFramePainter()),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 380),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+                  child: child,
                 ),
               ),
-            ],
+              child: hasImage
+                  ? SizedBox.expand(
+                      key: ValueKey(imagePath),
+                      child: Image.file(File(imagePath!), fit: BoxFit.cover),
+                    )
+                  : _FundusSample(key: const ValueKey('sample')),
+            ),
             // Status badge.
             Positioned(
               left: 14,
@@ -814,7 +844,7 @@ class _CaptureStage extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      hasImage ? 'Photo captured' : 'Sample image',
+                      hasImage ? t('Photo captured') : t('Sample image'),
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -835,21 +865,23 @@ class _CaptureStage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _StageButton(
-                    icon: Icons.photo_camera_outlined,
-                    label: hasImage ? 'Retake' : 'Capture',
+                    icon: hasImage
+                        ? AppIcons.cameraRotate
+                        : AppIcons.camera,
+                    label: hasImage ? t('Retake') : t('Capture'),
                     onTap: onCapture,
                   ),
                   const SizedBox(width: 8),
                   _StageButton(
-                    icon: Icons.photo_library_outlined,
-                    label: 'Upload',
+                    icon: AppIcons.image,
+                    label: t('Upload'),
                     onTap: onUpload,
                   ),
                   if (hasImage) ...[
                     const SizedBox(width: 8),
                     _StageButton(
-                      icon: Icons.restore_rounded,
-                      label: 'Sample',
+                      icon: AppIcons.repeat,
+                      label: t('Sample'),
                       onTap: onSample,
                     ),
                   ],
@@ -859,6 +891,49 @@ class _CaptureStage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Real fundus photograph shown in the capture stage until the user takes
+/// or uploads a photo.
+class _FundusSample extends StatelessWidget {
+  const _FundusSample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final d = (constraints.maxHeight * 0.78).clamp(120.0, 250.0);
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 48),
+            child: Container(
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0x33FFFFFF), width: 2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x99000000),
+                    blurRadius: 26,
+                    offset: Offset(0, 12),
+                    spreadRadius: -6,
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/fundus_sample.jpg',
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Sample fundus photograph',
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -943,22 +1018,24 @@ class _DisclaimerNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
+        const Padding(
           padding: EdgeInsets.only(top: 2),
           child: Icon(
-            Icons.verified_user_outlined,
+            AppIcons.shieldCheck,
             size: 16,
             color: AppColors.hint,
           ),
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Optsam Fundus is a screening aid, not a diagnosis. A qualified clinician makes the final decision.',
-            style: TextStyle(
+            t(
+              'Optsam Fundus is a screening aid, not a diagnosis. A qualified clinician makes the final decision.',
+            ),
+            style: const TextStyle(
               fontSize: 12.5,
               height: 1.5,
               color: AppColors.muted,

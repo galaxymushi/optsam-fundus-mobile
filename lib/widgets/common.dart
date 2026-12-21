@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../icons.dart';
 
 import '../models.dart';
 import '../theme.dart';
@@ -356,7 +357,7 @@ class LinkButton extends StatelessWidget {
     this.label, {
     super.key,
     this.onPressed,
-    this.trailingIcon = Icons.chevron_right_rounded,
+    this.trailingIcon = AppIcons.caretRight,
     this.color,
   });
 
