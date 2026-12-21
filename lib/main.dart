@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_state.dart';
 import 'models.dart';
 import 'screens/home_screen.dart';
 import 'screens/patients_screen.dart';
@@ -8,11 +10,17 @@ import 'screens/result_screen.dart';
 import 'screens/screening_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'store.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ClinicStore.instance.load();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    appLanguage.value = prefs.getInt('app_language') ?? 0;
+  } catch (_) {}
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -79,13 +87,17 @@ class _AppShellState extends State<AppShell>
     _tabAnim.forward(from: 0);
   }
 
-  void _openResult(Patient patient, {EyeSide? eye}) {
+  void _openResult(Patient patient, {EyeSide? eye, int? quality}) {
+    final latest = ClinicStore.instance.byId(patient.id) ?? patient;
     Navigator.of(context).push(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 280),
         reverseTransitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (_, _, _) =>
-            ResultScreen(patient: patient, eye: eye ?? patient.eye),
+        pageBuilder: (_, _, _) => ResultScreen(
+          patient: latest,
+          eye: eye ?? latest.eye,
+          quality: quality,
+        ),
         transitionsBuilder: (_, animation, _, child) {
           final curved = CurvedAnimation(
             parent: animation,
@@ -106,18 +118,23 @@ class _AppShellState extends State<AppShell>
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final screens = [
+  List<Widget> _buildScreens() {
+    return [
       HomeScreen(onNavigate: _goTo, onOpenResult: (p) => _openResult(p)),
-      ScreeningScreen(onAnalyzed: (p, eye) => _openResult(p, eye: eye)),
+      ScreeningScreen(
+        onAnalyzed: (p, eye, quality) =>
+            _openResult(p, eye: eye, quality: quality),
+      ),
       PatientsScreen(
         onNewScreening: () => _goTo(1),
         onOpenResult: (p) => _openResult(p),
       ),
       const SettingsScreen(),
     ];
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.page,
       appBar: _buildAppBar(context),
@@ -133,9 +150,265 @@ class _AppShellState extends State<AppShell>
             ),
           );
         },
-        child: IndexedStack(index: _index, children: screens),
+        child: ListenableBuilder(
+          listenable: ClinicStore.instance,
+          builder: (context, _) =>
+              IndexedStack(index: _index, children: _buildScreens()),
+        ),
       ),
       bottomNavigationBar: _BottomNav(index: _index, tabs: _tabs, onTap: _goTo),
+    );
+  }
+
+  void _openSearch() {
+    final controller = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.page,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final query = controller.text;
+            final results = ClinicStore.instance.patients
+                .where((p) => p.matchesQuery(query))
+                .toList();
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 14,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderStrong,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Find a patient',
+                    style: TextStyle(
+                      fontFamily: AppTheme.display,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    onChanged: (_) => setSheetState(() {}),
+                    decoration: const InputDecoration(
+                      hintText: 'Search name or patient ID…',
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: AppColors.hint,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: results.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24),
+                            child: Center(
+                              child: Text(
+                                'No patient matches that search.',
+                                style: TextStyle(color: AppColors.muted),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: results.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, i) {
+                              final p = results[i];
+                              return AppCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                shadow: false,
+                                radius: 14,
+                                child: InkWell(
+                                  onTap: () {
+                                    Navigator.of(sheetContext).pop();
+                                    _openResult(p);
+                                  },
+                                  child: Row(
+                                    children: [
+                                      PersonAvatar(
+                                        initials: p.initials,
+                                        style: p.avatarStyle,
+                                        size: 36,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              p.name,
+                                              style: AppText.personName,
+                                            ),
+                                            Text(
+                                              '${p.id} · ${p.dateLabel}',
+                                              style: AppText.personMeta,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      GradeChip(p.grade),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openNotifications() {
+    final pending = ClinicStore.instance.pendingReferralList;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.page,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.borderStrong,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Pending referrals',
+                  style: TextStyle(
+                    fontFamily: AppTheme.display,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  pending.isEmpty
+                      ? 'All referrals are sent.'
+                      : '${pending.length} patient${pending.length == 1 ? '' : 's'} still need a referral.',
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                const SizedBox(height: 12),
+                if (pending.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          color: AppColors.success,
+                          size: 20,
+                        ),
+                        SizedBox(width: 8),
+                        Text('Nothing pending right now.'),
+                      ],
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: pending.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final p = pending[i];
+                        return AppCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shadow: false,
+                          radius: 14,
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _openResult(p);
+                            },
+                            child: Row(
+                              children: [
+                                PersonAvatar(
+                                  initials: p.initials,
+                                  style: p.avatarStyle,
+                                  size: 36,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(p.name, style: AppText.personName),
+                                      Text(
+                                        '${p.grade.label} · ${p.eye.label}',
+                                        style: AppText.personMeta,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppColors.hint,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -203,16 +476,15 @@ class _AppShellState extends State<AppShell>
       actions: [
         _TopIconButton(
           icon: Icons.search_rounded,
-          label: 'Search',
-          onTap: () =>
-              showAppToast(context, 'Search is coming with the records sync'),
+          label: 'Search patients',
+          onTap: _openSearch,
         ),
         if (_index == 0) ...[
           const SizedBox(width: 8),
           _TopIconButton(
-            icon: Icons.calendar_today_rounded,
-            label: 'Notifications',
-            onTap: () => showAppToast(context, 'No new notifications'),
+            icon: Icons.notifications_none_rounded,
+            label: 'Pending referrals',
+            onTap: _openNotifications,
           ),
         ],
         const SizedBox(width: 10),

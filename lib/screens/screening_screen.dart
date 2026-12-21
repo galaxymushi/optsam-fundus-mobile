@@ -1,13 +1,18 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
+import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/retina_art.dart';
 
 class ScreeningScreen extends StatefulWidget {
-  final void Function(Patient patient, EyeSide eye) onAnalyzed;
+  final void Function(Patient patient, EyeSide eye, int quality) onAnalyzed;
 
   const ScreeningScreen({super.key, required this.onAnalyzed});
 
@@ -18,14 +23,18 @@ class ScreeningScreen extends StatefulWidget {
 class _ScreeningScreenState extends State<ScreeningScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(text: 'Neema J. Mushi');
-  final _ageController = TextEditingController(text: '54');
-  final _idController = TextEditingController(text: 'OF-2026-0142');
+  final _nameController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _idController = TextEditingController();
+  final _picker = ImagePicker();
 
   String _sex = 'Female';
-  String _history = 'Known diabetes';
+  String _history = 'Unknown';
   EyeSide _eye = EyeSide.od;
   bool _analyzing = false;
+  String? _imagePath;
+  int _quality = 92;
+  DrGrade _gradedResult = DrGrade.moderate;
 
   late final AnimationController _progressController;
   String _progressLabel = 'Checking image quality…';
@@ -82,6 +91,68 @@ class _ScreeningScreenState extends State<ScreeningScreen>
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
+  String get _qualityWord {
+    if (_quality >= 85) return 'Good';
+    if (_quality >= 65) return 'Fair';
+    return 'Low';
+  }
+
+  Color get _qualityColor {
+    if (_quality >= 85) return AppColors.success;
+    if (_quality >= 65) return AppColors.amber;
+    return AppColors.danger;
+  }
+
+  Future<void> _pickImage({required bool camera}) async {
+    try {
+      final file = await _picker.pickImage(
+        source: camera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 2048,
+        imageQuality: 92,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      var quality = 70;
+      try {
+        final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
+        final frame = await codec.getNextFrame();
+        final shortest = frame.image.width < frame.image.height
+            ? frame.image.width
+            : frame.image.height;
+        // Simple resolution-based quality check until the real model is added.
+        quality = ((shortest / 1200) * 96).round().clamp(35, 96);
+        frame.image.dispose();
+      } catch (_) {}
+      // Deterministic sample grade from the image bytes (model not connected).
+      var hash = 7;
+      for (var i = 0; i < bytes.length; i += 97) {
+        hash = (hash * 31 + bytes[i]) & 0x7fffffff;
+      }
+      if (!mounted) return;
+      setState(() {
+        _imagePath = file.path;
+        _quality = quality;
+        _gradedResult = DrGrade.values[hash % DrGrade.values.length];
+      });
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(
+        context,
+        camera
+            ? 'Could not open the camera. Check the camera permission, or use Upload.'
+            : 'Could not open the gallery. Check the photo permission, or use Capture.',
+      );
+    }
+  }
+
+  void _useSample() {
+    setState(() {
+      _imagePath = null;
+      _quality = 92;
+      _gradedResult = DrGrade.moderate;
+    });
+  }
+
   Future<void> _startAnalysis() async {
     if (_analyzing) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -94,30 +165,36 @@ class _ScreeningScreenState extends State<ScreeningScreen>
     _progressController.forward(from: 0);
   }
 
-  void _finishAnalysis() {
+  Future<void> _finishAnalysis() async {
     final name = _nameController.text.trim();
     final age = int.tryParse(_ageController.text.trim()) ?? 0;
     final now = TimeOfDay.now();
     final time =
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    var avatarStyle = 1;
+    for (final unit in name.codeUnits) {
+      avatarStyle = (avatarStyle + unit) % 5 + 1;
+    }
+    final id = _idController.text.trim().isEmpty
+        ? ClinicStore.instance.nextPatientId()
+        : _idController.text.trim();
     final patient = Patient(
-      id: _idController.text.trim().isEmpty
-          ? 'OF-2026-0142'
-          : _idController.text.trim(),
+      id: id,
       name: name,
       age: age,
       sex: _sex,
       eye: _eye,
-      grade: DrGrade.moderate,
-      dateLabel: '21 Dec 2026',
+      grade: _gradedResult,
+      dateLabel: ClinicStore.instance.todayLabel,
       timeLabel: time,
       initials: _initialsFrom(name),
-      avatarStyle: 3,
+      avatarStyle: avatarStyle,
       diabetesHistory: _history,
-      diabetesYears: _history == 'Known diabetes' ? 9 : null,
+      imagePath: _imagePath,
     );
-    widget.onAnalyzed(patient, _eye);
+    await ClinicStore.instance.savePatient(patient);
     if (!mounted) return;
+    widget.onAnalyzed(patient, _eye, _quality);
     Future.delayed(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       _progressController.reset();
@@ -254,7 +331,9 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                   _FieldLabel('Patient ID'),
                   TextFormField(
                     controller: _idController,
-                    decoration: const InputDecoration(hintText: 'OF-2026-0142'),
+                    decoration: InputDecoration(
+                      hintText: 'Auto: ${ClinicStore.instance.nextPatientId()}',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _FieldLabel('Diabetes history'),
@@ -285,19 +364,19 @@ class _ScreeningScreenState extends State<ScreeningScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CardHead(
+                  CardHead(
                     icon: Icons.photo_camera_outlined,
                     title: 'Fundus image',
-                    subtitle: 'Image ready for review',
+                    subtitle: _imagePath == null
+                        ? 'Sample image · capture or upload a real photo'
+                        : 'Photo captured · ready for review',
                   ),
                   const SizedBox(height: 16),
                   _CaptureStage(
-                    onCapture: () => showAppToast(
-                      context,
-                      'Camera capture needs the fundus camera connected',
-                    ),
-                    onReplace: () =>
-                        showAppToast(context, 'Sample image reloaded'),
+                    imagePath: _imagePath,
+                    onCapture: () => _pickImage(camera: true),
+                    onUpload: () => _pickImage(camera: false),
+                    onSample: _useSample,
                   ),
                   const SizedBox(height: 14),
 
@@ -324,10 +403,10 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                   const SizedBox(height: 16),
 
                   // Quality meter.
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
+                      const Text(
                         'Image quality',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -336,11 +415,11 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                         ),
                       ),
                       Text(
-                        'Good · 92%',
+                        '$_qualityWord · $_quality%',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.success,
+                          color: _qualityColor,
                         ),
                       ),
                     ],
@@ -357,16 +436,26 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                       ),
                       child: FractionallySizedBox(
                         alignment: Alignment.centerLeft,
-                        widthFactor: 0.92,
+                        widthFactor: _quality / 100,
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF34C38F), AppColors.success],
+                            gradient: LinearGradient(
+                              colors: [_qualityColor, _qualityColor],
                             ),
                           ),
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _imagePath == null
+                        ? 'Sample image in use. Capture or upload to screen a real photo.'
+                        : 'Quality score is a simple resolution check until the model is connected.',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.hint,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -387,7 +476,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                   const SizedBox(height: 8),
                   const Center(
                     child: Text(
-                      'On-device model · ~2s',
+                      'Demo grading · model not connected yet',
                       style: TextStyle(fontSize: 12, color: AppColors.hint),
                     ),
                   ),
@@ -644,13 +733,21 @@ class _EyeButton extends StatelessWidget {
 }
 
 class _CaptureStage extends StatelessWidget {
+  final String? imagePath;
   final VoidCallback onCapture;
-  final VoidCallback onReplace;
+  final VoidCallback onUpload;
+  final VoidCallback onSample;
 
-  const _CaptureStage({required this.onCapture, required this.onReplace});
+  const _CaptureStage({
+    required this.imagePath,
+    required this.onCapture,
+    required this.onUpload,
+    required this.onSample,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = imagePath != null;
     return AspectRatio(
       aspectRatio: 4 / 3,
       child: Container(
@@ -665,9 +762,30 @@ class _CaptureStage extends StatelessWidget {
           ),
         ),
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            Positioned.fill(child: CustomPaint(painter: _DashedFramePainter())),
-            // Camera ready badge.
+            if (hasImage)
+              Image.file(File(imagePath!), fit: BoxFit.cover)
+            else ...[
+              Positioned.fill(
+                child: CustomPaint(painter: _DashedFramePainter()),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final size = (constraints.maxHeight * 0.96).clamp(
+                        120.0,
+                        230.0,
+                      );
+                      return RetinaArt(size: size);
+                    },
+                  ),
+                ),
+              ),
+            ],
+            // Status badge.
             Positioned(
               left: 14,
               top: 14,
@@ -687,15 +805,17 @@ class _CaptureStage extends StatelessWidget {
                     Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF4ADE80),
+                      decoration: BoxDecoration(
+                        color: hasImage
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFFF5B54B),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
-                      'Camera ready',
-                      style: TextStyle(
+                    Text(
+                      hasImage ? 'Photo captured' : 'Sample image',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.4,
@@ -706,21 +826,7 @@ class _CaptureStage extends StatelessWidget {
                 ),
               ),
             ),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final size = (constraints.maxHeight * 0.96).clamp(
-                      120.0,
-                      230.0,
-                    );
-                    return RetinaArt(size: size);
-                  },
-                ),
-              ),
-            ),
-            // Capture / replace tools.
+            // Capture / upload tools.
             Positioned(
               left: 0,
               right: 0,
@@ -730,15 +836,23 @@ class _CaptureStage extends StatelessWidget {
                 children: [
                   _StageButton(
                     icon: Icons.photo_camera_outlined,
-                    label: 'Capture',
+                    label: hasImage ? 'Retake' : 'Capture',
                     onTap: onCapture,
                   ),
                   const SizedBox(width: 8),
                   _StageButton(
-                    icon: Icons.file_upload_outlined,
-                    label: 'Replace',
-                    onTap: onReplace,
+                    icon: Icons.photo_library_outlined,
+                    label: 'Upload',
+                    onTap: onUpload,
                   ),
+                  if (hasImage) ...[
+                    const SizedBox(width: 8),
+                    _StageButton(
+                      icon: Icons.restore_rounded,
+                      label: 'Sample',
+                      onTap: onSample,
+                    ),
+                  ],
                 ],
               ),
             ),

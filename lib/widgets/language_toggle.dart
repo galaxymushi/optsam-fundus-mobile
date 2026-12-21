@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
@@ -14,10 +15,13 @@ class LanguageToggle extends StatelessWidget {
 
   void _select(BuildContext context, int index) {
     appLanguage.value = index;
+    SharedPreferences.getInstance()
+        .then((prefs) => prefs.setInt('app_language', index))
+        .catchError((_) => false);
     if (!showToast) return;
     showAppToast(
       context,
-      index == 0 ? 'English UI shown; Kiswahili copy is ready in the product' : 'Kiswahili UI is planned - the eye-health content already ships in Kiswahili',
+      index == 0 ? 'Language set to English' : 'Language set to Kiswahili. Screen text translation is still in progress.',
     );
   }
 

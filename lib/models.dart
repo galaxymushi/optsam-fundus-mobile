@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'theme.dart';
 
 enum DrGrade { none, mild, moderate, severe, pdr }
@@ -87,6 +88,8 @@ class Patient {
   final int avatarStyle; // 1..5
   final String diabetesHistory;
   final int? diabetesYears;
+  final bool referred;
+  final String? imagePath;
 
   const Patient({
     required this.id,
@@ -101,7 +104,70 @@ class Patient {
     required this.avatarStyle,
     this.diabetesHistory = 'Known diabetes',
     this.diabetesYears,
+    this.referred = false,
+    this.imagePath,
   });
+
+  Patient copyWith({bool? referred}) {
+    return Patient(
+      id: id,
+      name: name,
+      age: age,
+      sex: sex,
+      eye: eye,
+      grade: grade,
+      dateLabel: dateLabel,
+      timeLabel: timeLabel,
+      initials: initials,
+      avatarStyle: avatarStyle,
+      diabetesHistory: diabetesHistory,
+      diabetesYears: diabetesYears,
+      referred: referred ?? this.referred,
+      imagePath: imagePath,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'age': age,
+    'sex': sex,
+    'eye': eye.name,
+    'grade': grade.name,
+    'dateLabel': dateLabel,
+    'timeLabel': timeLabel,
+    'initials': initials,
+    'avatarStyle': avatarStyle,
+    'diabetesHistory': diabetesHistory,
+    'diabetesYears': diabetesYears,
+    'referred': referred,
+    'imagePath': imagePath,
+  };
+
+  static Patient fromJson(Map<String, dynamic> json) {
+    return Patient(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Unknown',
+      age: (json['age'] as num?)?.toInt() ?? 0,
+      sex: json['sex'] as String? ?? 'Unknown',
+      eye: EyeSide.values.firstWhere(
+        (e) => e.name == json['eye'],
+        orElse: () => EyeSide.od,
+      ),
+      grade: DrGrade.values.firstWhere(
+        (g) => g.name == json['grade'],
+        orElse: () => DrGrade.none,
+      ),
+      dateLabel: json['dateLabel'] as String? ?? '',
+      timeLabel: json['timeLabel'] as String? ?? '',
+      initials: json['initials'] as String? ?? 'NA',
+      avatarStyle: (json['avatarStyle'] as num?)?.toInt() ?? 1,
+      diabetesHistory: json['diabetesHistory'] as String? ?? 'Unknown',
+      diabetesYears: (json['diabetesYears'] as num?)?.toInt(),
+      referred: json['referred'] as bool? ?? false,
+      imagePath: json['imagePath'] as String?,
+    );
+  }
 
   bool matchesQuery(String query) {
     final q = query.trim().toLowerCase();
@@ -254,8 +320,7 @@ class DemoData {
         return const GradeDetail(
           titleWord: 'Moderate',
           titleLevel: 'NPDR',
-          description:
-              'More than mild, less than severe. Microaneurysms, dot hemorrhages and hard exudates are visible. Refer for a full ophthalmology review.',
+          description: 'More than mild, less than severe. Microaneurysms, dot hemorrhages and hard exudates are visible. Refer for a full ophthalmology review.',
           confidence: 87,
           findings: [
             FindingItem('Microaneurysms', 'Present', flagged: true),
@@ -266,8 +331,7 @@ class DemoData {
           ],
           referralEyebrow: 'Referral recommended',
           referralTitle: 'Refer within 4 weeks',
-          referralBody:
-              'Moderate NPDR with exudates near the macula warrants an ophthalmologist review and, if available, an OCT.',
+          referralBody: 'Moderate NPDR with exudates near the macula warrants an ophthalmologist review and, if available, an OCT.',
           referralSteps: [
             'Book retina clinic appointment',
             'Check blood pressure and HbA1c',
@@ -281,8 +345,7 @@ class DemoData {
         return const GradeDetail(
           titleWord: 'Mild',
           titleLevel: 'NPDR',
-          description:
-              'Only microaneurysms are visible. No hard exudates, hemorrhages or neovascularization. Control blood sugar and review at the next visit.',
+          description: 'Only microaneurysms are visible. No hard exudates, hemorrhages or neovascularization. Control blood sugar and review at the next visit.',
           confidence: 89,
           findings: [
             FindingItem('Microaneurysms', 'Present', flagged: true),
@@ -293,8 +356,7 @@ class DemoData {
           ],
           referralEyebrow: 'Referral advised',
           referralTitle: 'Refer within 12 months',
-          referralBody:
-              'Mild NPDR rarely needs urgent care. Book a routine ophthalmology review and tighten metabolic control.',
+          referralBody: 'Mild NPDR rarely needs urgent care. Book a routine ophthalmology review and tighten metabolic control.',
           referralSteps: [
             'Book routine retina review',
             'Check blood pressure and HbA1c',
@@ -308,8 +370,7 @@ class DemoData {
         return const GradeDetail(
           titleWord: 'Severe',
           titleLevel: 'NPDR',
-          description:
-              'Extensive dot and blot hemorrhages, venous beading and hard exudates are visible. High risk of progression to PDR. Refer now.',
+          description: 'Extensive dot and blot hemorrhages, venous beading and hard exudates are visible. High risk of progression to PDR. Refer now.',
           confidence: 91,
           findings: [
             FindingItem('Microaneurysms', 'Present', flagged: true),
@@ -321,8 +382,7 @@ class DemoData {
           ],
           referralEyebrow: 'Urgent referral',
           referralTitle: 'Refer within 1 week',
-          referralBody:
-              'Severe NPDR carries a high risk of vision loss. An ophthalmologist should review the eye and decide on laser or anti-VEGF treatment.',
+          referralBody: 'Severe NPDR carries a high risk of vision loss. An ophthalmologist should review the eye and decide on laser or anti-VEGF treatment.',
           referralSteps: [
             'Book urgent retina clinic appointment',
             'Check blood pressure, HbA1c and lipids',
@@ -336,8 +396,7 @@ class DemoData {
         return const GradeDetail(
           titleWord: 'Proliferative',
           titleLevel: 'PDR',
-          description:
-              'New vessels and pre-retinal hemorrhage are visible. This is sight-threatening and needs same-day ophthalmology care.',
+          description: 'New vessels and pre-retinal hemorrhage are visible. This is sight-threatening and needs same-day ophthalmology care.',
           confidence: 93,
           findings: [
             FindingItem('Microaneurysms', 'Present', flagged: true),
@@ -348,8 +407,7 @@ class DemoData {
           ],
           referralEyebrow: 'Emergency referral',
           referralTitle: 'Refer today',
-          referralBody:
-              'Proliferative diabetic retinopathy can bleed or detach the retina at any time. Send the patient to the retina clinic on the same day.',
+          referralBody: 'Proliferative diabetic retinopathy can bleed or detach the retina at any time. Send the patient to the retina clinic on the same day.',
           referralSteps: [
             'Send to retina clinic today',
             'Check blood pressure and HbA1c',
@@ -363,8 +421,7 @@ class DemoData {
         return const GradeDetail(
           titleWord: 'No',
           titleLevel: 'DR',
-          description:
-              'No signs of diabetic retinopathy are visible in this image. Keep the patient on the routine annual screening pathway.',
+          description: 'No signs of diabetic retinopathy are visible in this image. Keep the patient on the routine annual screening pathway.',
           confidence: 94,
           findings: [
             FindingItem('Microaneurysms', 'Not seen', flagged: false),
@@ -375,8 +432,7 @@ class DemoData {
           ],
           referralEyebrow: 'No referral needed',
           referralTitle: 'Screen again in 12 months',
-          referralBody:
-              'No diabetic retinopathy was found. Advise the patient to keep blood sugar and blood pressure under control and return for annual screening.',
+          referralBody: 'No diabetic retinopathy was found. Advise the patient to keep blood sugar and blood pressure under control and return for annual screening.',
           referralSteps: [
             'Give routine eye-health advice',
             'Check blood pressure and HbA1c at the clinic',

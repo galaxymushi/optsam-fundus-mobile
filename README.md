@@ -4,16 +4,22 @@ Flutter Android app for eye clinics: screen, grade and refer retinal images. Bui
 
 ## Status
 
-UI prototype with demo data. The camera, the AI model and the backend are not connected yet. Do not use it for real diagnosis.
+Working app shell with demo AI grading. Camera capture, gallery upload, patient records and settings work for real. The AI grading model and the backend are not connected yet, so grading results are sample data. Do not use it for real diagnosis.
 
-## Screens
+## What works
 
-- Welcome: official logo, launch reveal, English / Kiswahili choice, Get started.
-- Home: greeting, clinic overview, recent screenings, needs-attention list.
-- Screen: patient form, eye choice, capture stage, image quality, analyze step.
-- Result: DR grade, confidence, findings, referral advice, actions.
-- Patients: search and filters (All, Needs referral, Normal).
-- Settings: clinic info, language toggle, model, privacy, offline mode.
+- Welcome: official logo, launch reveal, English / Kiswahili choice (saved), Get started.
+- Home: real counts from saved records, recent screenings, week chart, pending referrals, needs-attention card.
+- Screen: patient form, eye choice, camera capture, gallery upload, image preview, resolution-based quality score, analyze step. New records are saved on the phone.
+- Result: grade, confidence donut, findings, referral advice. Save, mark referral sent, copy or share the report.
+- Patients: search, All / Needs referral / Normal filters, saved records.
+- Settings: edit clinic profile, language, privacy info, offline mode. All saved on the phone.
+- Search icon: find any patient and open the result. Bell icon: pending referrals.
+
+## Not connected yet
+
+- AI grading model (grades are demo output, chosen from the image bytes).
+- Real fundus camera SDK, server sync and Kiswahili screen translation.
 
 ## Build
 

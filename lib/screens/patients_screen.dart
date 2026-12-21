@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -32,7 +33,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
   }
 
   List<Patient> get _visible {
-    return DemoData.patients.where((p) {
+    return ClinicStore.instance.patients.where((p) {
       final okFilter = switch (_filter) {
         _PatientFilter.all => true,
         _PatientFilter.referral => p.grade.needsReferral,

@@ -1,17 +1,100 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models.dart';
+import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   final Patient patient;
   final EyeSide eye;
+  final int? quality;
 
-  const ResultScreen({super.key, required this.patient, this.eye = EyeSide.od});
+  const ResultScreen({
+    super.key,
+    required this.patient,
+    this.eye = EyeSide.od,
+    this.quality,
+  });
+
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  bool _busy = false;
+
+  Future<void> _saveAndFinish() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await ClinicStore.instance.savePatient(widget.patient);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    Navigator.of(context).pop();
+    showAppToast(context, 'Screening saved to the clinic record');
+  }
+
+  Future<void> _refer() async {
+    final current =
+        ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
+    if (current.referred) {
+      showAppToast(context, 'Referral already marked as sent');
+      return;
+    }
+    setState(() => _busy = true);
+    await ClinicStore.instance.markReferred(widget.patient.id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppToast(context, 'Referral marked as sent to the retina clinic');
+  }
+
+  String _reportText(Patient patient) {
+    final detail = DemoData.detailFor(patient.grade);
+    return 'Optsam Fundus screening report\n'
+        'Patient: ${patient.name} (${patient.id})\n'
+        'Age / sex: ${patient.age} / ${patient.sex}\n'
+        'Eye: ${widget.eye.label}\n'
+        'Date: ${patient.dateLabel} ${patient.timeLabel}\n'
+        'Grade: ${patient.grade.label}\n'
+        'Confidence: ${detail.confidence}%\n'
+        'Findings:\n'
+        '${detail.findings.map((f) => '- ${f.name}: ${f.state}').join('\n')}\n'
+        'Referral: ${detail.referralTitle}\n'
+        '${detail.referralBody}\n\n'
+        'Demo grading output. The AI model is not connected. Not a diagnosis.';
+  }
+
+  Future<void> _share() async {
+    final patient =
+        ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          subject: 'Optsam Fundus report - ${patient.name}',
+          text: _reportText(patient),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(context, 'Could not open the share sheet');
+    }
+  }
+
+  Future<void> _copy() async {
+    final patient =
+        ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
+    await Clipboard.setData(ClipboardData(text: _reportText(patient)));
+    if (!mounted) return;
+    showAppToast(context, 'Report copied to clipboard');
+  }
 
   @override
   Widget build(BuildContext context) {
+    final patient =
+        ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
+    final eye = widget.eye;
     final detail = DemoData.detailFor(patient.grade);
     final activeIndex = patient.grade.index;
     final eyeLabel = eye.label;
@@ -71,7 +154,10 @@ class ResultScreen extends StatelessWidget {
           children: [
             const Eyebrow('Step 3 of 3 · Review'),
             const SizedBox(height: 6),
-            Text('Screening result', style: Theme.of(context).textTheme.headlineLarge),
+            Text(
+              'Screening result',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
             const SizedBox(height: 6),
             const Text(
               'AI-assisted grading. Review the findings before you decide on referral.',
@@ -79,6 +165,39 @@ class ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             GradeChip(patient.grade, label: 'Completed ${patient.timeLabel}'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.amberSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFF3DDB4)),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: AppColors.amber,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Demo grading output. The AI model is not connected yet, so this grade is sample data and not a real clinical result.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: Color(0xFF6B4E12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 18),
 
             // Patient strip.
@@ -226,7 +345,10 @@ class ResultScreen extends StatelessWidget {
                                 ][i],
                                 borderRadius: BorderRadius.circular(999),
                                 border: i == activeIndex
-                                    ? Border.all(color: AppColors.amber, width: 2)
+                                    ? Border.all(
+                                        color: AppColors.amber,
+                                        width: 2,
+                                      )
                                     : null,
                               ),
                             ),
@@ -240,19 +362,31 @@ class ResultScreen extends StatelessWidget {
                       for (var i = 0; i < 5; i++)
                         Expanded(
                           child: Text(
-                            const ['No DR', 'Mild', 'Moderate', 'Severe', 'PDR'][i],
+                            const [
+                              'No DR',
+                              'Mild',
+                              'Moderate',
+                              'Severe',
+                              'PDR',
+                            ][i],
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: i == activeIndex ? AppColors.amber : AppColors.hint,
+                              color: i == activeIndex
+                                  ? AppColors.amber
+                                  : AppColors.hint,
                             ),
                           ),
                         ),
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const Divider(height: 1, thickness: 1, color: AppColors.border),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                  ),
                   const SizedBox(height: 16),
 
                   // Findings.
@@ -271,7 +405,11 @@ class ResultScreen extends StatelessWidget {
                   for (var i = 0; i < detail.findings.length; i++) ...[
                     _FindingRow(item: detail.findings[i]),
                     if (i < detail.findings.length - 1)
-                      const Divider(height: 1, thickness: 1, color: AppColors.border),
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: AppColors.border,
+                      ),
                   ],
                 ],
               ),
@@ -289,7 +427,11 @@ class ResultScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, size: 17, color: detail.referralFg),
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 17,
+                        color: detail.referralFg,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -317,7 +459,11 @@ class ResultScreen extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     detail.referralBody,
-                    style: const TextStyle(fontSize: 12.5, height: 1.55, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.55,
+                      color: AppColors.muted,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   for (final step in detail.referralSteps)
@@ -366,29 +512,29 @@ class ResultScreen extends StatelessWidget {
                     label: 'Save & finish',
                     icon: Icons.check_rounded,
                     expand: true,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      showAppToast(context, 'Screening saved to the clinic record');
-                    },
+                    loading: _busy,
+                    onPressed: _busy ? null : _saveAndFinish,
                   ),
                   const SizedBox(height: 9),
                   AppButton(
-                    label: 'Refer patient',
-                    icon: Icons.share_outlined,
+                    label: patient.referred ? 'Referral sent' : 'Refer patient',
+                    icon: patient.referred
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.send_outlined,
                     kind: AppButtonKind.ghost,
                     expand: true,
-                    onPressed: () => showAppToast(context, 'Referral drafted for the retina clinic'),
+                    onPressed: _busy ? null : _refer,
                   ),
                   const SizedBox(height: 9),
                   Row(
                     children: [
                       Expanded(
                         child: AppButton(
-                          label: 'Print',
-                          icon: Icons.print_outlined,
+                          label: 'Copy',
+                          icon: Icons.copy_rounded,
                           kind: AppButtonKind.soft,
                           expand: true,
-                          onPressed: () => showAppToast(context, 'Report is ready to print'),
+                          onPressed: _busy ? null : _copy,
                         ),
                       ),
                       const SizedBox(width: 9),
@@ -398,18 +544,29 @@ class ResultScreen extends StatelessWidget {
                           icon: Icons.ios_share_rounded,
                           kind: AppButtonKind.soft,
                           expand: true,
-                          onPressed: () => showAppToast(context, 'Report link copied'),
+                          onPressed: _busy ? null : _share,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Divider(height: 1, thickness: 1, color: AppColors.border),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.border,
+                  ),
                   const SizedBox(height: 14),
-                  const _MetaRow('Model', DemoData.modelName),
-                  const _MetaRow('Image quality', '92% · Good'),
-                  const _MetaRow('Screened by', DemoData.doctorName),
-                  const _MetaRow('Reviewed', 'Pending clinician sign-off'),
+                  const _MetaRow('Model', 'Not connected · demo grading'),
+                  _MetaRow('Image quality', '${widget.quality ?? 92}%'),
+                  _MetaRow('Screened by', ClinicStore.instance.doctorName),
+                  _MetaRow(
+                    'Referral',
+                    patient.referred
+                        ? 'Sent to retina clinic'
+                        : patient.grade.needsReferral
+                        ? 'Pending'
+                        : 'Not needed',
+                  ),
                 ],
               ),
             ),
@@ -419,13 +576,21 @@ class ResultScreen extends StatelessWidget {
               children: [
                 Padding(
                   padding: EdgeInsets.only(top: 2),
-                  child: Icon(Icons.verified_user_outlined, size: 16, color: AppColors.hint),
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    size: 16,
+                    color: AppColors.hint,
+                  ),
                 ),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Optsam Fundus is a screening aid, not a diagnosis. A qualified clinician makes the final decision. Demo data shown in this prototype.',
-                    style: TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.muted),
+                    'Optsam Fundus is a screening aid, not a diagnosis. A qualified clinician makes the final decision.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
               ],
@@ -552,7 +717,10 @@ class _MetaRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
