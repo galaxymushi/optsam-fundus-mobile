@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "602514693648",
+    "project_id": "optsam-fundus",
+    "storage_bucket": "optsam-fundus.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:602514693648:android:2f7e8ac6de7d9cb7347495",
+        "android_client_info": {
+          "package_name": "com.optsam.fundus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "602514693648-klhvp85u6epcpa0jvpta19qe0cbkmh5a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.optsam.fundus",
+            "certificate_hash": "9ce38fcb4dffc06d82617d2c0dc2e73cf46ccb26"
+          }
+        },
+        {
+          "client_id": "602514693648-4euas7hun57tbm6ksf7qn4k0713prtp4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwq1vfdfKYBK8lAlgYjyWbRCEbaWyVblo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "602514693648-4euas7hun57tbm6ksf7qn4k0713prtp4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -34,6 +34,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
   String _history = 'Unknown';
   EyeSide _eye = EyeSide.od;
   bool _analyzing = false;
+  bool _consent = false;
   String? _imagePath;
   int _quality = 92;
   DrGrade _gradedResult = DrGrade.moderate;
@@ -162,6 +163,10 @@ class _ScreeningScreenState extends State<ScreeningScreen>
   Future<void> _startAnalysis() async {
     if (_analyzing) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!_consent) {
+      showAppToast(context, t('Confirm patient consent first'));
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _analyzing = true;
@@ -564,6 +569,78 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                       },
                     ),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            // Patient consent and permission card with the Optsam logo.
+            AppCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Image.asset(
+                        'assets/images/optsam_logo.png',
+                        height: 26,
+                        semanticLabel: 'Optsam Fundus',
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          t('Patient consent & permission'),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    t(
+                      'I confirm the patient agreed to fundus photography and to saving this screening record at this clinic. Optsam Fundus is a screening aid, not a diagnosis.',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Checkbox(
+                          value: _consent,
+                          activeColor: AppColors.primary,
+                          onChanged: (v) =>
+                              setState(() => _consent = v ?? false),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _consent = !_consent),
+                          behavior: HitTestBehavior.opaque,
+                          child: Text(
+                            t('Patient has given consent'),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

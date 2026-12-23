@@ -1,16 +1,23 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_state.dart';
+import 'auth.dart';
+import 'clinic_access.dart';
 import 'l10n.dart';
 import 'models.dart';
+import 'screens/admin_screen.dart';
+import 'screens/clinic_access_screens.dart';
 import 'screens/home_screen.dart';
 import 'screens/patients_screen.dart';
 import 'screens/result_screen.dart';
 import 'screens/screening_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/sign_in_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'store.dart';
 import 'theme.dart';
@@ -19,6 +26,7 @@ import 'widgets/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AuthService.instance.init();
   await ClinicStore.instance.load();
   try {
     final prefs = await SharedPreferences.getInstance();
@@ -49,8 +57,103 @@ class OptsamApp extends StatelessWidget {
   }
 }
 
+/// Shows the sign-in screen until a Firebase user is signed in,
+/// then opens the app shell. Without Firebase it opens the app directly.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = AuthService.instance;
+    if (!auth.ready) return const AppShell();
+    return StreamBuilder<User?>(
+      stream: auth.authStateChanges,
+      initialData: auth.currentUser,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        if (user == null) return const SignInScreen();
+        return AccessGate(key: ValueKey(user.uid), uid: user.uid);
+      },
+    );
+  }
+}
+
+/// Sends Optsam admins to the admin console. Other signed-in users go through
+/// the clinic membership gate.
+class AccessGate extends StatelessWidget {
+  final String uid;
+
+  const AccessGate({super.key, required this.uid});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: ClinicAccess.instance.adminDoc(uid),
+      builder: (context, adminSnap) {
+        if (adminSnap.hasError) return const ClinicErrorScreen();
+        if (!adminSnap.hasData) return const ClinicLoadingScreen();
+        if (adminSnap.data?.exists == true) {
+          return AdminScreen(uid: uid);
+        }
+        return ClinicGate(key: ValueKey('clinic-gate-$uid'), uid: uid);
+      },
+    );
+  }
+}
+
+/// Checks the clinic membership. A user without a clinic sends a request,
+/// a pending clinic waits, a rejected clinic sees the rejection, and an
+/// approved clinic opens its own records.
+class ClinicGate extends StatelessWidget {
+  final String uid;
+
+  const ClinicGate({super.key, required this.uid});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: ClinicAccess.instance.userDoc(uid),
+      builder: (context, userSnap) {
+        if (userSnap.hasError) return const ClinicErrorScreen();
+        if (!userSnap.hasData) return const ClinicLoadingScreen();
+        final data = userSnap.data?.data();
+        final clinicId = data?['clinicId'] as String?;
+        if (data == null || clinicId == null || clinicId.isEmpty) {
+          return const ClinicRequestScreen();
+        }
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: ClinicAccess.instance.clinicDoc(clinicId),
+          builder: (context, clinicSnap) {
+            if (clinicSnap.hasError) return const ClinicErrorScreen();
+            if (!clinicSnap.hasData) return const ClinicLoadingScreen();
+            final clinic = clinicSnap.data?.data();
+            if (clinic == null) return const ClinicRequestScreen();
+            if (clinic['status'] == 'approved') {
+              return AppShell(
+                key: ValueKey('clinic-$clinicId'),
+                clinicId: clinicId,
+              );
+            }
+            if (clinic['status'] == 'rejected') {
+              return ClinicRejectedScreen(
+                clinicName: clinic['name'] as String? ?? '',
+              );
+            }
+            return PendingApprovalScreen(
+              clinicName: clinic['name'] as String? ?? '',
+              clinicId: clinicId,
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  final String? clinicId;
+
+  const AppShell({super.key, this.clinicId});
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -68,7 +171,14 @@ class _AppShellState extends State<AppShell>
   );
 
   @override
+  void initState() {
+    super.initState();
+    ClinicStore.instance.attachClinic(widget.clinicId);
+  }
+
+  @override
   void dispose() {
+    ClinicStore.instance.attachClinic(null);
     _tabAnim.dispose();
     super.dispose();
   }
@@ -546,9 +656,11 @@ class _AppShellState extends State<AppShell>
               color: AppColors.navy,
               shape: BoxShape.circle,
             ),
-            child: const Text(
-              'AS',
-              style: TextStyle(
+            child: Text(
+              AuthService.instance.ready
+                  ? AuthService.instance.initials
+                  : 'AS',
+              style: const TextStyle(
                 fontFamily: AppTheme.display,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,

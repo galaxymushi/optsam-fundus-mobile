@@ -41,7 +41,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   void _enterApp(BuildContext context) {
     Navigator.of(context).pushReplacement(
-      BackdropScaleRoute<void>(builder: (_) => const AppShell()),
+      BackdropScaleRoute<void>(builder: (_) => const AuthGate()),
     );
   }
 
@@ -345,7 +345,7 @@ class _WelcomeContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        t('Demo data · No sign-in needed'),
+                        t('Sign in to sync your clinic records'),
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.muted,

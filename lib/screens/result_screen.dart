@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../report_pdf.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -31,6 +32,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   bool _busy = false;
+  bool _pdfBusy = false;
 
   Future<void> _saveAndFinish() async {
     if (_busy) return;
@@ -85,6 +87,32 @@ class _ResultScreenState extends State<ResultScreen> {
     } catch (_) {
       if (!mounted) return;
       showAppToast(context, t('Could not open the share sheet'));
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    if (_pdfBusy || _busy) return;
+    final patient =
+        ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
+    setState(() => _pdfBusy = true);
+    try {
+      final file = await buildPatientReceiptPdf(
+        patient: patient,
+        eye: widget.eye,
+        quality: widget.quality,
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: '${t('Screening receipt')} - ${patient.name}',
+          text: '${t('Optsam Fundus report')} - ${patient.name}',
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(context, t('Could not create the PDF receipt'));
+    } finally {
+      if (mounted) setState(() => _pdfBusy = false);
     }
   }
 
@@ -583,6 +611,15 @@ class _ResultScreenState extends State<ResultScreen> {
                       kind: AppButtonKind.ghost,
                       expand: true,
                       onPressed: _busy ? null : _refer,
+                    ),
+                    const SizedBox(height: 9),
+                    AppButton(
+                      label: t('Share PDF receipt'),
+                      icon: AppIcons.shareNetwork,
+                      kind: AppButtonKind.ghost,
+                      expand: true,
+                      loading: _pdfBusy,
+                      onPressed: (_busy || _pdfBusy) ? null : _sharePdf,
                     ),
                     const SizedBox(height: 9),
                     Row(

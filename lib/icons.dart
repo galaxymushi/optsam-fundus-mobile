@@ -37,4 +37,12 @@ class AppIcons {
   static const eye = IconData(0xe8f4, fontFamily: 'MaterialSymbolsRounded');
   static const eyeFill = IconData(0xe8f4, fontFamily: 'MaterialSymbolsRounded');
   static const user = IconData(0xf0d3, fontFamily: 'MaterialSymbolsRounded');
+  static const lock = IconData(0xe899, fontFamily: 'MaterialSymbolsRounded');
+  static const mail = IconData(0xe159, fontFamily: 'MaterialSymbolsRounded');
+  static const logout = IconData(0xe9ba, fontFamily: 'MaterialSymbolsRounded');
+  static const visibilityOff = IconData(0xe8f5, fontFamily: 'MaterialSymbolsRounded');
+  static const key = IconData(0xe73c, fontFamily: 'MaterialSymbolsRounded');
+  static const cloudDone = IconData(0xe2bf, fontFamily: 'MaterialSymbolsRounded');
+  static const cloudOff = IconData(0xe2c1, fontFamily: 'MaterialSymbolsRounded');
+  static const sync = IconData(0xe627, fontFamily: 'MaterialSymbolsRounded');
 }

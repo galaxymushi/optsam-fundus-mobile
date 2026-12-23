@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../icons.dart';
 
 import '../app_state.dart';
+import '../auth.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
@@ -18,6 +19,37 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  Future<void> _signOut() async {
+    final ok = await showScaleFadeDialog<bool>(
+      context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          title: Text(t('Sign out of this account?')),
+          content: Text(
+            t('Your records stay safe in your account.'),
+            style: const TextStyle(fontSize: 13.5, height: 1.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(t('Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(t('Sign out')),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok == true) {
+      await AuthService.instance.signOut();
+    }
+  }
+
   Future<void> _editClinic() async {
     final store = ClinicStore.instance;
     final nameCtrl = TextEditingController(text: store.clinicName);
@@ -80,6 +112,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  void _openTerms() {
+    showScaleFadeDialog<void>(
+      context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          title: Text(t('Terms of service')),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/images/optsam_logo.png',
+                  height: 26,
+                  semanticLabel: 'Optsam Fundus',
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  t(
+                    'Optsam Fundus is a screening aid for eye clinics. It is not a substitute for a clinician\'s examination or diagnosis.\n\nResults shown while the AI model is not connected are demo grades only.\n\nYou are responsible for patient consent and for the accuracy of entered clinic details.\n\nEach clinic must be approved by Optsam before use. Clinic records are stored in a private space for that clinic. Images stay on this phone.\n\nBy using the app you agree to these terms.',
+                  ),
+                  style: const TextStyle(fontSize: 13.5, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(t('Close')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _openPrivacy() {
     showScaleFadeDialog<void>(
       context,
@@ -90,11 +161,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           title: Text(t('Privacy')),
           content: SingleChildScrollView(
-            child: Text(
-              t(
-                'Patient records, captured images and clinic details stay on this phone. They are not sent to any server while the app works offline.\n\nWhen the AI model is connected later, images will be sent only for grading and will not be kept on the server.\n\nYou can remove all saved records by clearing the app storage in Android settings.',
-              ),
-              style: const TextStyle(fontSize: 13.5, height: 1.5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/images/optsam_logo.png',
+                  height: 26,
+                  semanticLabel: 'Optsam Fundus',
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  t(
+                    'Patient records and clinic details are saved to your clinic\'s private space in Firebase Firestore. Only your approved clinic can read them. Captured images stay on this phone.\n\nWhen the AI model is connected later, images will be sent only for grading and will not be kept on the server.\n\nYou can remove saved records by clearing the app storage in Android settings.',
+                  ),
+                  style: const TextStyle(fontSize: 13.5, height: 1.5),
+                ),
+              ],
             ),
           ),
           actions: [
@@ -150,6 +232,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 18),
 
+              if (AuthService.instance.ready) ...[
+                Entrance(
+                  delay: const Duration(milliseconds: 40),
+                  child: AppCard(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CardHead(
+                          icon: AppIcons.user,
+                          title: t('Account'),
+                          subtitle: t('Signed in as'),
+                        ),
+                        const SizedBox(height: 8),
+                        _SettingRow(
+                          icon: AppIcons.mail,
+                          title: AuthService.instance.email,
+                          subtitle: t(
+                            'Records sync to Firebase Firestore',
+                          ),
+                          trailing: const Icon(
+                            AppIcons.cloudDone,
+                            size: 20,
+                            color: AppColors.success,
+                          ),
+                        ),
+                        _SettingRow(
+                          icon: AppIcons.logout,
+                          title: t('Sign out'),
+                          subtitle: t('Use another account on this phone'),
+                          showDivider: false,
+                          trailing: AppButton(
+                            label: t('Sign out'),
+                            kind: AppButtonKind.soft,
+                            onPressed: _signOut,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               Entrance(
                 delay: const Duration(milliseconds: 70),
                 child: AppCard(
@@ -160,9 +286,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       CardHead(
                         icon: AppIcons.hospital,
                         title: t('Clinic & app'),
-                        subtitle: t('Applies to this device'),
+                        subtitle: t('Synced to your account'),
                       ),
                       const SizedBox(height: 8),
+                      if (AuthService.instance.ready)
+                        _SettingRow(
+                          icon: AppIcons.shieldCheck,
+                          title: t('Clinic access'),
+                          subtitle: t(
+                            'Approved by Optsam - private to this clinic',
+                          ),
+                          trailing: const Icon(
+                            AppIcons.checkCircle,
+                            size: 20,
+                            color: AppColors.success,
+                          ),
+                        ),
                       _SettingRow(
                         icon: AppIcons.hospital,
                         title: store.clinicName,
@@ -195,11 +334,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _SettingRow(
                         icon: AppIcons.shieldCheck,
                         title: t('Privacy'),
-                        subtitle: t('Records and images stay on this device'),
+                        subtitle: t('Records sync to your account; images stay on this phone'),
                         trailing: AppButton(
                           label: t('Open'),
                           kind: AppButtonKind.soft,
                           onPressed: _openPrivacy,
+                        ),
+                      ),
+                      _SettingRow(
+                        icon: AppIcons.info,
+                        title: t('Terms of service'),
+                        subtitle: t('Screening aid only; not a medical diagnosis'),
+                        trailing: AppButton(
+                          label: t('Open'),
+                          kind: AppButtonKind.soft,
+                          onPressed: _openTerms,
                         ),
                       ),
                       _SettingRow(
@@ -290,7 +439,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         child: const Text(
-                          'v0.3.0',
+                          'v0.4.0',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,

@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isMember(clinicId) {
+      return signedIn()
+        && exists(userPath())
+        && get(userPath()).data.clinicId == clinicId;
+    }
+
+    function isApprovedMember(clinicId) {
+      return isMember(clinicId)
+        && exists(/databases/$(database)/documents/clinics/$(clinicId))
+        && get(/databases/$(database)/documents/clinics/$(clinicId)).data.status == 'approved';
+    }
+
+    // Optsam admins. The first admin is added in the Firebase console.
+    // After that, only existing admins can add or remove admins. No admin
+    // can remove their own access, and admin documents cannot be edited.
+    match /admins/{adminId} {
+      allow get: if signedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'addedBy', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && adminId != request.auth.uid;
+    }
+
+    // A user document links one account to one clinic. Only the account owner
+    // can create it, and only for a clinic that they own.
+    match /users/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.clinicId is string
+        && request.resource.data.role == 'owner'
+        && exists(/databases/$(database)/documents/clinics/$(request.resource.data.clinicId))
+        && get(/databases/$(database)/documents/clinics/$(request.resource.data.clinicId)).data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+      allow list: if false;
+    }
+
+    // A clinic starts as "pending". Optsam admins can list clinics and set
+    // a clinic to "approved" or "rejected". Members can edit only the profile
+    // fields after approval. Status and owner never change from other accounts.
+    match /clinics/{clinicId} {
+      allow get: if isMember(clinicId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 1;
+      allow update: if (isApprovedMember(clinicId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'place', 'doctorName']))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewedAt == request.time);
+      allow delete: if false;
+
+      // Each clinic owns its own patient records. Only members of that
+      // approved clinic can read or write them. Optsam admins cannot read
+      // patient records.
+      match /patients/{patientId} {
+        allow read, write: if isApprovedMember(clinicId);
+      }
+    }
+  }
+}

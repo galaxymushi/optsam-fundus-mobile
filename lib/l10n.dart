@@ -306,10 +306,180 @@ const Map<String, String> swahili = {
   'Save': 'Hifadhi',
   'Close': 'Funga',
   'Clinic profile saved': 'Wasifu wa kliniki umehifadhiwa',
-  'Patient records, captured images and clinic details stay on this phone. They are not sent to any server while the app works offline.\n\nWhen the AI model is connected later, images will be sent only for grading and will not be kept on the server.\n\nYou can remove all saved records by clearing the app storage in Android settings.':
-      'Kumbukumbu za wagonjwa, picha zilizopigwa na taarifa za kliniki huhifadhiwa kwenye simu hii. Hazitumwi kwa seva yoyote wakati programu inafanya kazi nje ya mtandao.\n\nModeli ya AI ikiunganishwa baadaye, picha zitatumwa kwa ajili ya upimaji tu na hazitahifadhiwa kwenye seva.\n\nUnaweza kufuta kumbukumbu zote kwa kufuta kumbukumbu za programu kwenye mipangilio ya Android.',
+  'Patient records and clinic details are saved to your clinic\'s private space in Firebase Firestore. Only your approved clinic can read them. Captured images stay on this phone.\n\nWhen the AI model is connected later, images will be sent only for grading and will not be kept on the server.\n\nYou can remove saved records by clearing the app storage in Android settings.':
+      'Kumbukumbu za wagonjwa na taarifa za kliniki huhifadhiwa katika nafasi ya siri ya kliniki yako kwenye Firebase Firestore. Kliniki yako pekee iliyoidhinishwa inaweza kuzisoma. Picha zilizopigwa hubaki kwenye simu hii.\n\nModeli ya AI ikiunganishwa baadaye, picha zitatumwa kwa ajili ya upimaji tu na hazitahifadhiwa kwenye seva.\n\nUnaweza kufuta kumbukumbu zilizohifadhiwa kwa kufuta kumbukumbu za programu kwenye mipangilio ya Android.',
   'Retinal screening for eye clinics: capture a fundus image, grade diabetic retinopathy, and refer the people who need care - including where connectivity is thin.':
       'Uchunguzi wa retina kwa kliniki za macho: piga picha ya fundus, pima retinopathy ya kisukari, na peleka watu wanaohitaji huduma - hata mahali mtandao ni hafifu.',
   "Screening aid only. Not a substitute for a clinician's examination or diagnosis.":
       'Msaidizi wa uchunguzi tu. Si mbadala wa ukaguzi au utambuzi wa mtaalamu.',
+
+  // Sign in and account
+  'Sign in': 'Ingia',
+  'Create account': 'Fungua akaunti',
+  'Welcome back': 'Karibu tena',
+  'Create your account': 'Fungua akaunti yako',
+  'Sign in to sync your clinic records.':
+      'Ingia ili kusawazisha kumbukumbu za kliniki yako.',
+  'Sign in to sync your clinic records':
+      'Ingia ili kusawazisha kumbukumbu za kliniki',
+  'Email': 'Barua pepe',
+  'Password': 'Nenosiri',
+  'Forgot password?': 'Umesahau nenosiri?',
+  'Show password': 'Onyesha nenosiri',
+  'Hide password': 'Ficha nenosiri',
+  'Enter your email': 'Weka barua pepe yako',
+  'Enter a valid email address': 'Weka barua pepe sahihi',
+  'Enter your password': 'Weka nenosiri lako',
+  'Password must be at least 6 characters':
+      'Nenosiri lihitaji angalau herufi 6',
+  'That email address is not valid.': 'Barua pepe hiyo si sahihi.',
+  'Wrong email or password.': 'Barua pepe au nenosiri si sahihi.',
+  'This email is already registered. Sign in instead.':
+      'Barua pepe hii imesajiliwa tayari. Ingia badala yake.',
+  'Use at least 6 characters for the password.':
+      'Tumia angalau herufi 6 kwa nenosiri.',
+  'Too many attempts. Wait a minute and try again.':
+      'Majaribio mengi mno. Subiri dakika moja kisha ujaribu tena.',
+  'No internet connection.': 'Hakuna mtandao.',
+  'Email sign-in is not enabled for this project.':
+      'Kuingia kwa barua pepe hakujawashwa kwenye mradi huu.',
+  'Sign-in failed. Try again.': 'Kuingia kumeshindikana. Jaribu tena.',
+  'Password reset link sent to your email.':
+      'Kiungo cha kubadilisha nenosiri kimetumwa kwenye barua pepe yako.',
+  'Your records sync to your account.':
+      'Kumbukumbu zako zinasawazishwa na akaunti yako.',
+  'Account': 'Akaunti',
+  'Signed in as': 'Umeingia kama',
+  'Records sync to Firebase Firestore':
+      'Kumbukumbu zinasawazishwa na Firebase Firestore',
+  'Sign out': 'Toka',
+  'Sign out of this account?': 'Toka kwenye akaunti hii?',
+  'Your records stay safe in your account.':
+      'Kumbukumbu zako zinabaki salama kwenye akaunti yako.',
+  'Use another account on this phone':
+      'Tumia akaunti nyingine kwenye simu hii',
+  'Synced to your account': 'Inasawazishwa na akaunti yako',
+  'Records sync to your account; images stay on this phone':
+      'Kumbukumbu zinasawazishwa na akaunti yako; picha hubaki kwenye simu hii',
+  'Terms of service': 'Masharti ya matumizi',
+  'Screening aid only; not a medical diagnosis':
+      'Msaada wa uchunguzi tu; si uchunguzi wa daktari',
+  "Optsam Fundus is a screening aid for eye clinics. It is not a substitute for a clinician's examination or diagnosis.\n\nResults shown while the AI model is not connected are demo grades only.\n\nYou are responsible for patient consent and for the accuracy of entered clinic details.\n\nEach clinic must be approved by Optsam before use. Clinic records are stored in a private space for that clinic. Images stay on this phone.\n\nBy using the app you agree to these terms.":
+      "Optsam Fundus ni msaada wa uchunguzi kwa kliniki za macho. Si mbadala wa ukaguzi au utambuzi wa mtaalamu.\n\nMatokeo yanayoonyeshwa modeli ya AI haijaunganishwa ni ya mfano tu.\n\nWewe unawajibika kwa kibali cha mgonjwa na usahihi wa maelezo ya kliniki.\n\nKila kliniki lazima iidhinishwe na Optsam kabla ya kutumia. Kumbukumbu za kliniki huhifadhiwa katika nafasi ya siri ya kliniki hiyo. Picha hubaki kwenye simu hii.\n\nKwa kutumia app hii unakubali masharti haya.",
+
+  // Clinic access and approval
+  'Clinic access': 'Ufikiaji wa kliniki',
+  'Approved by Optsam - private to this clinic':
+      'Imeidhinishwa na Optsam - ni ya siri kwa kliniki hii',
+  'Request clinic access': 'Omba ufikiaji wa kliniki',
+  'Optsam approves every clinic before it can use the app. Each clinic gets its own private records.':
+      'Optsam huidhinisha kila kliniki kabla ya kutumia app. Kila kliniki ina kumbukumbu zake za siri.',
+  'Non-profit eye screening programme':
+      'Programu isiyo ya faida ya uchunguzi wa macho',
+  'For example: Mwanza Eye Clinic': 'Mfano: Kliniki ya Macho Mwanza',
+  'Town or region': 'Mji au mkoa',
+  'For example: Dr. Amina H. Salum': 'Mfano: Dk. Amina H. Salum',
+  'Enter the clinic name': 'Weka jina la kliniki',
+  'Enter the clinic location': 'Weka mahali kliniki ilipo',
+  'Enter the clinician name': 'Weka jina la mtaalamu',
+  'Send request': 'Tuma ombi',
+  'Could not send the request. Check your internet connection.':
+      'Imeshindikana kutuma ombi. Angalia mtandao wako.',
+  'Waiting for Optsam approval': 'Inasubiri idhini ya Optsam',
+  'Your request was sent to Optsam. This screen opens the app automatically after approval.':
+      'Ombi lako limetumwa kwa Optsam. Skrini hii itafungua app yenyewe baada ya idhini.',
+  'Private records for this clinic only':
+      'Kumbukumbu za siri za kliniki hii pekee',
+  'Only Optsam can approve a clinic. When it is approved, your clinic records and profile open here.':
+      'Optsam pekee inaweza kuidhinisha kliniki. Ikishaidhinishwa, kumbukumbu na wasifu wa kliniki yako hufunguka hapa.',
+  'Could not load clinic access': 'Imeshindikana kupata hali ya ufikiaji',
+  'Check your internet connection and try again.':
+      'Angalia mtandao wako na ujaribu tena.',
+  'Sign in to request clinic access. Every clinic is approved by Optsam before use.':
+      'Ingia ili kuomba ufikiaji wa kliniki. Kila kliniki huidhinishwa na Optsam kabla ya kutumia.',
+  'Each clinic has private records. Only Optsam can approve a clinic.':
+      'Kila kliniki ina kumbukumbu za siri. Optsam pekee inaweza kuidhinisha kliniki.',
+
+  // Consent and PDF receipt
+  'Patient consent & permission': 'Kibali cha mgonjwa na ruhusa',
+  'I confirm the patient agreed to fundus photography and to saving this screening record at this clinic. Optsam Fundus is a screening aid, not a diagnosis.':
+      'Nathibitisha kuwa mgonjwa alikubali kupigwa picha ya fundus na kuhifadhi kumbukumbu hii ya uchunguzi kwenye kliniki hii. Optsam Fundus ni msaada wa uchunguzi, si utambuzi.',
+  'Confirm patient consent first': 'Thibitisha kibali cha mgonjwa kwanza',
+  'Patient has given consent': 'Mgonjwa ametoa kibali',
+  'Share PDF receipt': 'Shiriki risiti ya PDF',
+  'Could not create the PDF receipt': 'Imeshindikana kutengeneza risiti ya PDF',
+  'Screening receipt': 'Risiti ya uchunguzi',
+  'Receipt No.': 'Namba ya risiti',
+  'Clinic': 'Kliniki',
+  'Age / Sex': 'Umri / Jinsia',
+  'Date / Time': 'Tarehe / Saa',
+  'Quality': 'Ubora',
+  'Clinician signature': 'Sahihi ya mtaalamu',
+  'Patient signature': 'Sahihi ya mgonjwa',
+  'Issued by Optsam Fundus - non-profit eye screening':
+      'Imetolewa na Optsam Fundus - uchunguzi wa macho usio wa faida',
+
+  // Optsam admin
+  'Optsam admin': 'Msimamizi wa Optsam',
+  'Clinic requests': 'Maombi ya kliniki',
+  'Review clinic requests. Approve or reject clinics, and manage Optsam admins.':
+      'Kagua maombi ya kliniki. Idhinisha au kataa kliniki, na simamia wasimamizi wa Optsam.',
+  'All clinics': 'Kliniki zote',
+  'Approved': 'Imeidhinishwa',
+  'Rejected': 'Imekataliwa',
+  'Requested on': 'Imeombwa tarehe',
+  'Approve': 'Idhinisha',
+  'Reject': 'Kataa',
+  'Try again': 'Jaribu tena',
+  'Approve clinic?': 'Idhinisha kliniki?',
+  'Approve this clinic? It will open the app and get its own private records.':
+      'Idhinisha kliniki hii? Itafungua app na kupata kumbukumbu zake za siri.',
+  'Reject clinic?': 'Kataa kliniki?',
+  'Reject this clinic? The clinic will not be able to use the app.':
+      'Kataa kliniki hii? Kliniki haitaweza kutumia app.',
+  'Clinic approved': 'Kliniki imeidhinishwa',
+  'Clinic rejected': 'Kliniki imekataliwa',
+  'Could not update the clinic. Try again.':
+      'Imeshindikana kubadilisha kliniki. Jaribu tena.',
+  'No clinic requests yet.': 'Bado hakuna maombi ya kliniki.',
+  'No pending clinic requests.': 'Hakuna maombi ya kliniki yanayosubiri.',
+  'No approved clinics yet.': 'Bado hakuna kliniki zilizoidhinishwa.',
+  'No rejected clinics yet.': 'Bado hakuna kliniki zilizokataliwa.',
+  'Could not load clinics. Check your internet connection.':
+      'Imeshindikana kupakia kliniki. Angalia mtandao wako.',
+  'Admins': 'Wasimamizi',
+  'Only Optsam admins can see clinic requests and manage admins.':
+      'Wasimamizi wa Optsam pekee wanaweza kuona maombi ya kliniki na kusimamia wasimamizi.',
+  'Add admin': 'Ongeza msimamizi',
+  'User ID (UID)': 'Kitambulisho cha mtumiaji (UID)',
+  'Enter the user ID (UID)': 'Weka kitambulisho cha mtumiaji (UID)',
+  'UID must be at least 6 characters':
+      'UID lazima iwe na angalau herufi 6',
+  'You are already an admin.': 'Wewe tayari ni msimamizi.',
+  'New admins must sign in once so Firebase creates their user ID. Copy the UID from Firebase Authentication, then paste it here.':
+      'Msimamizi mpya lazima aingie angalau mara moja ili Firebase itengeneze kitambulisho chake. Nakili UID kutoka Firebase Authentication, kisha uibandike hapa.',
+  'Add': 'Ongeza',
+  'Admin added': 'Msimamizi ameongezwa',
+  'Could not add admin. Check the UID and try again.':
+      'Imeshindikana kuongeza msimamizi. Angalia UID na ujaribu tena.',
+  'You': 'Wewe',
+  'Remove': 'Ondoa',
+  'Remove admin?': 'Ondoa msimamizi?',
+  'Remove this admin? They will lose the Optsam admin screen.':
+      'Ondoa msimamizi huyu? Hatapata skrini ya msimamizi wa Optsam.',
+  'Admin removed': 'Msimamizi ameondolewa',
+  'You cannot remove your own admin access.':
+      'Huwezi kuondoa ufikiaji wako mwenyewe wa msimamizi.',
+  'Could not remove the admin. Try again.':
+      'Imeshindikana kumuondoa msimamizi. Jaribu tena.',
+  'Could not load admins. Check your internet connection.':
+      'Imeshindikana kupakia wasimamizi. Angalia mtandao wako.',
+  'No admins found.': 'Hakuna wasimamizi.',
+  'Clinic records stay private to each clinic. Optsam admins cannot read patient records.':
+      'Kumbukumbu za kliniki hubaki siri kwa kila kliniki. Wasimamizi wa Optsam hawawezi kusoma kumbukumbu za wagonjwa.',
+  'Clinic request rejected': 'Ombi la kliniki limekataliwa',
+  'Optsam did not approve this clinic. Contact Optsam if you think this is a mistake.':
+      'Optsam haikuidhinisha kliniki hii. Wasiliana na Optsam kama unaona hii ni kosa.',
+  'Your clinic cannot use the app until Optsam approves it.':
+      'Kliniki yako haiwezi kutumia app hadi Optsam iidhinishe.',
 };
