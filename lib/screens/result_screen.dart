@@ -18,12 +18,14 @@ class ResultScreen extends StatefulWidget {
   final Patient patient;
   final EyeSide eye;
   final int? quality;
+  final GradeDetail? detail;
 
   const ResultScreen({
     super.key,
     required this.patient,
     this.eye = EyeSide.od,
     this.quality,
+    this.detail,
   });
 
   @override
@@ -59,7 +61,7 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   String _reportText(Patient patient) {
-    final detail = DemoData.detailFor(patient.grade);
+    final detail = widget.detail ?? DemoData.detailFor(patient.grade);
     return '${t('Optsam Fundus report')}\n'
         '${t('Patient')}: ${patient.name} (${patient.id})\n'
         '${t('Age')} / ${t('Sex')}: ${patient.age} / ${t(patient.sex)}\n'
@@ -136,7 +138,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final patient =
         ClinicStore.instance.byId(widget.patient.id) ?? widget.patient;
     final eye = widget.eye;
-    final detail = DemoData.detailFor(patient.grade);
+    final detail = widget.detail ?? DemoData.detailFor(patient.grade);
     final activeIndex = patient.grade.index;
     final eyeLabel = eye.label;
     final historyText = patient.diabetesYears != null
@@ -225,31 +227,45 @@ class _ResultScreenState extends State<ResultScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.amberSoft,
+                      color: widget.detail != null
+                          ? AppColors.successSoft
+                          : AppColors.amberSoft,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFF3DDB4)),
+                      border: Border.all(
+                        color: widget.detail != null
+                            ? const Color(0xFFB7DFC9)
+                            : const Color(0xFFF3DDB4),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 1),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
                           child: Icon(
-                            AppIcons.info,
+                            widget.detail != null
+                                ? AppIcons.checkCircle
+                                : AppIcons.info,
                             size: 18,
-                            color: AppColors.amber,
+                            color: widget.detail != null
+                                ? AppColors.success
+                                : AppColors.amber,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             t(
-                              'Demo grading output. The AI model is not connected yet, so this grade is sample data and not a real clinical result.',
+                              widget.detail != null
+                                  ? 'Graded by the Vercel AI backend. Review findings before referral.'
+                                  : 'Demo grading output. The AI model is not connected yet, so this grade is sample data and not a real clinical result.',
                             ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               height: 1.45,
-                              color: Color(0xFF6B4E12),
+                              color: widget.detail != null
+                                  ? const Color(0xFF1E4D35)
+                                  : const Color(0xFF6B4E12),
                             ),
                           ),
                         ),
@@ -652,7 +668,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       color: AppColors.border,
                     ),
                     const SizedBox(height: 14),
-                    _MetaRow(t('Model'), t('Not connected · demo grading')),
+                    _MetaRow(t('Model'), widget.detail != null ? t('Vercel AI backend') : t('Demo grading')),
                     _MetaRow(t('Image quality'), '${widget.quality ?? 92}%'),
                     _MetaRow(t('Screened by'), ClinicStore.instance.doctorName),
                     _MetaRow(

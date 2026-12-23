@@ -95,4 +95,9 @@ class ClinicAccess {
   Future<void> removeAdmin(String uid) {
     return _db.collection('admins').doc(uid).delete();
   }
+
+  /// Removes a clinic and its patient records. Optsam admins only.
+  Future<void> removeClinic(String clinicId) {
+    return _db.collection('clinics').doc(clinicId).delete();
+  }
 }

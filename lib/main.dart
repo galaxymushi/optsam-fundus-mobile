@@ -212,7 +212,7 @@ class _AppShellState extends State<AppShell>
     _tabAnim.forward(from: 0);
   }
 
-  void _openResult(Patient patient, {EyeSide? eye, int? quality}) {
+  void _openResult(Patient patient, {EyeSide? eye, int? quality, GradeDetail? detail}) {
     final latest = ClinicStore.instance.byId(patient.id) ?? patient;
     Navigator.of(context).push(
       BackdropScaleRoute<void>(
@@ -220,6 +220,7 @@ class _AppShellState extends State<AppShell>
           patient: latest,
           eye: eye ?? latest.eye,
           quality: quality,
+          detail: detail,
         ),
       ),
     );
@@ -229,8 +230,8 @@ class _AppShellState extends State<AppShell>
     return [
       HomeScreen(onNavigate: _goTo, onOpenResult: (p) => _openResult(p)),
       ScreeningScreen(
-        onAnalyzed: (p, eye, quality) =>
-            _openResult(p, eye: eye, quality: quality),
+        onAnalyzed: (p, eye, quality, detail) =>
+            _openResult(p, eye: eye, quality: quality, detail: detail),
       ),
       PatientsScreen(
         onNewScreening: () => _goTo(1),

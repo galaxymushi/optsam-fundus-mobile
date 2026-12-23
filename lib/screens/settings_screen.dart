@@ -448,6 +448,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      const Text(
+                        'Founder: J.M. SAMWELI',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFDCE6FF),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Co-Founder: J.M. EMANUELI',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFDCE6FF),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

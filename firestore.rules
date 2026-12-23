@@ -74,7 +74,7 @@ service cloud.firestore {
           && request.resource.data.status in ['approved', 'rejected']
           && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.reviewedAt == request.time);
-      allow delete: if false;
+      allow delete: if isAdmin() && adminId != request.auth.uid;
 
       // Each clinic owns its own patient records. Only members of that
       // approved clinic can read or write them. Optsam admins cannot read

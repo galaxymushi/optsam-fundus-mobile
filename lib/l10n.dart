@@ -472,6 +472,12 @@ const Map<String, String> swahili = {
       'Huwezi kuondoa ufikiaji wako mwenyewe wa msimamizi.',
   'Could not remove the admin. Try again.':
       'Imeshindikana kumuondoa msimamizi. Jaribu tena.',
+  'Remove clinic?': 'Ondoa kliniki?',
+  'Clinic removed': 'Kliniki imeondolewa',
+  'Could not remove the clinic. Try again.':
+      'Imeshindikana kuondoa kliniki. Jaribu tena.',
+  'This will delete all patient records for this clinic.':
+      'Hii itaanza kujenga wakala kila kumbukumbu za wagonjwa kwa kliniki hii.',
   'Could not load admins. Check your internet connection.':
       'Imeshindikana kupakia wasimamizi. Angalia mtandao wako.',
   'No admins found.': 'Hakuna wasimamizi.',

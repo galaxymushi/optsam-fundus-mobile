@@ -9,12 +9,13 @@ import '../icons.dart';
 import '../app_state.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../model_service.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
 class ScreeningScreen extends StatefulWidget {
-  final void Function(Patient patient, EyeSide eye, int quality) onAnalyzed;
+  final void Function(Patient patient, EyeSide eye, int quality, GradeDetail? detail) onAnalyzed;
 
   const ScreeningScreen({super.key, required this.onAnalyzed});
 
@@ -38,6 +39,8 @@ class _ScreeningScreenState extends State<ScreeningScreen>
   String? _imagePath;
   int _quality = 92;
   DrGrade _gradedResult = DrGrade.moderate;
+  GradeDetail? _gradeDetail;
+  final ModelService _modelService = ModelService();
 
   late final AnimationController _progressController;
   String _progressLabel = 'Checking image quality…';
@@ -126,16 +129,37 @@ class _ScreeningScreenState extends State<ScreeningScreen>
         quality = ((shortest / 1200) * 96).round().clamp(35, 96);
         frame.image.dispose();
       } catch (_) {}
-      // Deterministic sample grade from the image bytes (model not connected).
-      var hash = 7;
-      for (var i = 0; i < bytes.length; i += 97) {
-        hash = (hash * 31 + bytes[i]) & 0x7fffffff;
-      }
       if (!mounted) return;
       setState(() {
         _imagePath = file.path;
         _quality = quality;
-        _gradedResult = DrGrade.values[hash % DrGrade.values.length];
+      });
+      // Grade the real image via the Vercel AI backend.
+      GradeDetail? detail;
+      try {
+        detail = await _modelService.gradeImage(Uint8List.fromList(bytes));
+      } catch (_) {
+        detail = null;
+      }
+      if (!mounted) return;
+      DrGrade grade = _gradedResult;
+      if (detail != null) {
+        final name = detail.titleLevel.toLowerCase();
+        if (name.contains('no')) {
+          grade = DrGrade.none;
+        } else if (name.contains('mild')) {
+          grade = DrGrade.mild;
+        } else if (name.contains('moderate')) {
+          grade = DrGrade.moderate;
+        } else if (name.contains('severe')) {
+          grade = DrGrade.severe;
+        } else if (name.contains('pdr') || name.contains('prolifer')) {
+          grade = DrGrade.pdr;
+        }
+      }
+      setState(() {
+        _gradedResult = grade;
+        _gradeDetail = detail;
       });
     } catch (_) {
       if (!mounted) return;
@@ -157,6 +181,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
       _imagePath = null;
       _quality = 92;
       _gradedResult = DrGrade.moderate;
+      _gradeDetail = null;
     });
   }
 
@@ -205,7 +230,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
     );
     await ClinicStore.instance.savePatient(patient);
     if (!mounted) return;
-    widget.onAnalyzed(patient, _eye, _quality);
+    widget.onAnalyzed(patient, _eye, _quality, _gradeDetail);
     Future.delayed(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       _progressController.reset();
