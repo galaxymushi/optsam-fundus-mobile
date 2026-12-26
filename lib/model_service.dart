@@ -12,7 +12,7 @@ import 'models.dart';
 class ModelService {
   /// Vercel AI backend endpoint
   static const String _vercelApiUrl =
-      'https://optsam-grade-api.vercel.app/api/grade';
+      'https://optsam-fundus.vercel.app/api/grade';
 
   /// Grade a retinal fundus image using the Vercel AI backend
   /// Returns the GradeDetail with diagnosis and confidence

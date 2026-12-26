@@ -507,7 +507,7 @@ class _ScreeningScreenState extends State<ScreeningScreen>
                             'Quality score is a simple resolution check until the model is connected.',
                           ),
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 14.5,
                       color: AppColors.hint,
                     ),
                   ),
@@ -735,7 +735,7 @@ class _StepPill extends StatelessWidget {
             child: Text(
               '$number',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: current ? Colors.white : AppColors.muted,
               ),
@@ -948,7 +948,7 @@ class _CaptureStage extends StatelessWidget {
                     Text(
                       hasImage ? t('Photo captured') : t('Sample image'),
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.4,
                         color: Color(0xFFDCE6FF),

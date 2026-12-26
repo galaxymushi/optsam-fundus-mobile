@@ -441,7 +441,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: const Text(
                           'v0.4.0',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF8FB4FF),
                           ),
@@ -451,7 +451,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const Text(
                         'Founder: J.M. SAMWELI',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFDCE6FF),
                         ),
@@ -460,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const Text(
                         'Co-Founder: J.M. EMANUELI',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFFDCE6FF),
                         ),

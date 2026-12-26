@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
@@ -9,16 +10,31 @@ import 'l10n.dart';
 import 'models.dart';
 import 'store.dart';
 
+/// Loads the patient photo, or the sample fundus image when there is none.
+Future<Uint8List> _loadFundusBytes(String? path) async {
+  if (path != null && File(path).existsSync()) {
+    return File(path).readAsBytes();
+  }
+  final data = await rootBundle.load('assets/images/fundus_sample.jpg');
+  return data.buffer.asUint8List();
+}
+
 /// Builds a clean A4 screening receipt (PDF report) with the Optsam Fundus
 /// logo, clinic details, patient details, grade, findings and referral advice.
 Future<List<int>> buildPatientReceiptPdfBytes({
   required Patient patient,
   required EyeSide eye,
   int? quality,
+  GradeDetail? detail,
 }) async {
   final logoData = await rootBundle.load('assets/images/optsam_logo.png');
   final logo = pw.MemoryImage(logoData.buffer.asUint8List());
-  final detail = DemoData.detailFor(patient.grade);
+  final fundusBytes = await _loadFundusBytes(patient.imagePath);
+  final fundusImage = pw.MemoryImage(fundusBytes);
+  final usesAi = detail != null;
+  const imgW = 510.0;
+  const imgH = 230.0;
+  final GradeDetail res = detail ?? DemoData.detailFor(patient.grade);
   final store = ClinicStore.instance;
 
   final navy = PdfColor.fromHex('#0B1229');
@@ -43,14 +59,14 @@ Future<List<int>> buildPatientReceiptPdfBytes({
             width: 110,
             child: pw.Text(
               label,
-              style: pw.TextStyle(fontSize: 9, color: muted),
+              style: pw.TextStyle(fontSize: 12, color: muted),
             ),
           ),
           pw.Expanded(
             child: pw.Text(
               value,
               style: pw.TextStyle(
-                fontSize: 9.5,
+                fontSize: 12.5,
                 color: ink,
                 fontWeight: pw.FontWeight.bold,
               ),
@@ -67,7 +83,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
       child: pw.Text(
         text.toUpperCase(),
         style: pw.TextStyle(
-          fontSize: 8.5,
+          fontSize: 11.5,
           letterSpacing: 1.1,
           fontWeight: pw.FontWeight.bold,
           color: primary,
@@ -140,7 +156,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.Text(
                     t('Screening receipt'),
                     style: const pw.TextStyle(
-                      fontSize: 9,
+                      fontSize: 12,
                       color: PdfColor(0.72, 0.8, 0.96),
                     ),
                   ),
@@ -153,7 +169,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.Text(
                     t('Receipt No.'),
                     style: const pw.TextStyle(
-                      fontSize: 8,
+                      fontSize: 11,
                       color: PdfColor(0.72, 0.8, 0.96),
                     ),
                   ),
@@ -161,7 +177,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.Text(
                     patient.id,
                     style: pw.TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 14.5,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColors.white,
                     ),
@@ -186,7 +202,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                     pw.Text(
                       store.clinicName,
                       style: pw.TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: pw.FontWeight.bold,
                         color: navy,
                       ),
@@ -194,12 +210,12 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                     pw.SizedBox(height: 2),
                     pw.Text(
                       store.clinicPlace,
-                      style: pw.TextStyle(fontSize: 9, color: muted),
+                      style: pw.TextStyle(fontSize: 12, color: muted),
                     ),
                     pw.SizedBox(height: 6),
                     pw.Text(
                       '${t('Screened by')}: ${store.doctorName}',
-                      style: pw.TextStyle(fontSize: 9, color: ink),
+                      style: pw.TextStyle(fontSize: 12, color: ink),
                     ),
                   ],
                 ),
@@ -264,7 +280,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                     pw.Text(
                       t('Grade').toUpperCase(),
                       style: pw.TextStyle(
-                        fontSize: 8.5,
+                        fontSize: 11.5,
                         letterSpacing: 1.1,
                         fontWeight: pw.FontWeight.bold,
                         color: gradeColor,
@@ -281,8 +297,8 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                     ),
                     pw.SizedBox(height: 3),
                     pw.Text(
-                      t(detail.description),
-                      style: pw.TextStyle(fontSize: 8.5, color: muted),
+                      t(res.description),
+                      style: pw.TextStyle(fontSize: 11.5, color: muted),
                     ),
                   ],
                 ),
@@ -291,7 +307,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
               pw.Column(
                 children: [
                   pw.Text(
-                    '${detail.confidence}%',
+                    '${res.confidence}%',
                     style: pw.TextStyle(
                       fontSize: 20,
                       fontWeight: pw.FontWeight.bold,
@@ -300,16 +316,108 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   ),
                   pw.Text(
                     t('Confidence'),
-                    style: pw.TextStyle(fontSize: 8, color: muted),
+                    style: pw.TextStyle(fontSize: 11, color: muted),
                   ),
                   if (quality != null) ...[
                     pw.SizedBox(height: 4),
                     pw.Text(
                       '${t('Quality')}: $quality%',
-                      style: pw.TextStyle(fontSize: 8, color: muted),
+                      style: pw.TextStyle(fontSize: 11, color: muted),
                     ),
                   ],
                 ],
+              ),
+            ],
+          ),
+        ),
+        pw.SizedBox(height: 10),
+
+        // Fundus image with the optic disc and macula/fovea marked.
+        card(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              sectionTitle(t('Fundus image analysis')),
+              pw.ClipRRect(
+                horizontalRadius: 8,
+                verticalRadius: 8,
+                child: pw.SizedBox(
+                  width: imgW,
+                  height: imgH,
+                  child: pw.Stack(
+                    children: [
+                      pw.Image(
+                        fundusImage,
+                        width: imgW,
+                        height: imgH,
+                        fit: pw.BoxFit.cover,
+                      ),
+                      // Optic disc ring (right side).
+                      pw.Positioned(
+                        left: imgW * 0.71 - imgH * 0.11,
+                        top: imgH * 0.5 - imgH * 0.11,
+                        child: pw.Container(
+                          width: imgH * 0.22,
+                          height: imgH * 0.22,
+                          decoration: pw.BoxDecoration(
+                            shape: pw.BoxShape.circle,
+                            border: pw.Border.all(
+                              color: PdfColor.fromHex('#FFD166'),
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Macula / fovea ring (left side).
+                      pw.Positioned(
+                        left: imgW * 0.35 - imgH * 0.075,
+                        top: imgH * 0.525 - imgH * 0.075,
+                        child: pw.Container(
+                          width: imgH * 0.15,
+                          height: imgH * 0.15,
+                          decoration: pw.BoxDecoration(
+                            shape: pw.BoxShape.circle,
+                            border: pw.Border.all(
+                              color: PdfColor.fromHex('#5CE1E6'),
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      pw.Positioned(
+                        left: imgW * 0.71 - 40,
+                        top: imgH * 0.5 - imgH * 0.11 - 16,
+                        child: pw.Text(
+                          t('Optic disc'),
+                          style: pw.TextStyle(
+                            fontSize: 10,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.white,
+                          ),
+                        ),
+                      ),
+                      pw.Positioned(
+                        left: imgW * 0.35 - 40,
+                        top: imgH * 0.525 + imgH * 0.075 + 4,
+                        child: pw.Text(
+                          t('Macula / fovea'),
+                          style: pw.TextStyle(
+                            fontSize: 10,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 6),
+              pw.Text(
+                usesAi
+                    ? t('Result from the Vercel AI backend')
+                    : t('Demo result (AI not connected)'),
+                style: pw.TextStyle(fontSize: 10.5, color: muted),
               ),
             ],
           ),
@@ -322,23 +430,23 @@ Future<List<int>> buildPatientReceiptPdfBytes({
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               sectionTitle(t('Findings')),
-              for (var i = 0; i < detail.findings.length; i++) ...[
+              for (var i = 0; i < res.findings.length; i++) ...[
                 pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 4),
                   child: pw.Row(
                     children: [
                       pw.Expanded(
                         child: pw.Text(
-                          t(detail.findings[i].name),
-                          style: pw.TextStyle(fontSize: 9.5, color: ink),
+                          t(res.findings[i].name),
+                          style: pw.TextStyle(fontSize: 12.5, color: ink),
                         ),
                       ),
                       pw.Text(
-                        t(detail.findings[i].state),
+                        t(res.findings[i].state),
                         style: pw.TextStyle(
-                          fontSize: 8.5,
+                          fontSize: 11.5,
                           fontWeight: pw.FontWeight.bold,
-                          color: detail.findings[i].flagged
+                          color: res.findings[i].flagged
                               ? PdfColor.fromHex('#B76A00')
                               : PdfColor.fromHex('#1F9D61'),
                         ),
@@ -346,7 +454,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                     ],
                   ),
                 ),
-                if (i < detail.findings.length - 1)
+                if (i < res.findings.length - 1)
                   pw.Divider(height: 1, thickness: 0.5, color: border),
               ],
             ],
@@ -361,7 +469,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
             children: [
               sectionTitle(t('Referral')),
               pw.Text(
-                t(detail.referralTitle),
+                t(res.referralTitle),
                 style: pw.TextStyle(
                   fontSize: 12.5,
                   fontWeight: pw.FontWeight.bold,
@@ -370,16 +478,16 @@ Future<List<int>> buildPatientReceiptPdfBytes({
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                t(detail.referralBody),
-                style: pw.TextStyle(fontSize: 9, color: muted, lineSpacing: 1.6),
+                t(res.referralBody),
+                style: pw.TextStyle(fontSize: 12, color: muted, lineSpacing: 1.6),
               ),
               pw.SizedBox(height: 6),
-              for (final step in detail.referralSteps)
+              for (final step in res.referralSteps)
                 pw.Padding(
                   padding: const pw.EdgeInsets.only(bottom: 2),
                   child: pw.Text(
                     '- ${t(step)}',
-                    style: pw.TextStyle(fontSize: 9, color: ink),
+                    style: pw.TextStyle(fontSize: 12, color: ink),
                   ),
                 ),
             ],
@@ -398,7 +506,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.SizedBox(height: 4),
                   pw.Text(
                     t('Clinician signature'),
-                    style: pw.TextStyle(fontSize: 8.5, color: muted),
+                    style: pw.TextStyle(fontSize: 11.5, color: muted),
                   ),
                 ],
               ),
@@ -412,7 +520,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.SizedBox(height: 4),
                   pw.Text(
                     t('Patient signature'),
-                    style: pw.TextStyle(fontSize: 8.5, color: muted),
+                    style: pw.TextStyle(fontSize: 11.5, color: muted),
                   ),
                 ],
               ),
@@ -434,14 +542,14 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                 t(
                   'Optsam Fundus is a screening aid, not a diagnosis. A qualified clinician makes the final decision.',
                 ),
-                style: pw.TextStyle(fontSize: 7.5, color: muted),
+                style: pw.TextStyle(fontSize: 10, color: muted),
               ),
               pw.SizedBox(height: 3),
               pw.Text(
                 t(
                   'Demo grading output. The AI model is not connected yet, so this grade is sample data and not a real clinical result.',
                 ),
-                style: pw.TextStyle(fontSize: 7.5, color: muted),
+                style: pw.TextStyle(fontSize: 10, color: muted),
               ),
               pw.SizedBox(height: 6),
               pw.Row(
@@ -449,7 +557,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.Text(
                     t('Issued by Optsam Fundus - non-profit eye screening'),
                     style: pw.TextStyle(
-                      fontSize: 7.5,
+                      fontSize: 10,
                       fontWeight: pw.FontWeight.bold,
                       color: primary,
                     ),
@@ -457,7 +565,7 @@ Future<List<int>> buildPatientReceiptPdfBytes({
                   pw.Spacer(),
                   pw.Text(
                     patient.id,
-                    style: pw.TextStyle(fontSize: 7.5, color: muted),
+                    style: pw.TextStyle(fontSize: 10, color: muted),
                   ),
                 ],
               ),
@@ -476,11 +584,13 @@ Future<File> buildPatientReceiptPdf({
   required Patient patient,
   required EyeSide eye,
   int? quality,
+  GradeDetail? detail,
 }) async {
   final bytes = await buildPatientReceiptPdfBytes(
     patient: patient,
     eye: eye,
     quality: quality,
+    detail: detail,
   );
   final dir = await getTemporaryDirectory();
   final safeId = patient.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');

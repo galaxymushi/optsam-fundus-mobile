@@ -143,7 +143,7 @@ class AppText {
 
   static const eyebrow = TextStyle(
     fontFamily: AppTheme.display,
-    fontSize: 11.5,
+    fontSize: 14.5,
     fontWeight: FontWeight.w700,
     letterSpacing: 1.5,
     color: AppColors.primary,

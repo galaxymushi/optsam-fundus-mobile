@@ -102,6 +102,7 @@ class _ResultScreenState extends State<ResultScreen> {
         patient: patient,
         eye: widget.eye,
         quality: widget.quality,
+        detail: widget.detail,
       );
       await SharePlus.instance.share(
         ShareParams(
@@ -351,7 +352,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     Text(
                       t('DIABETIC RETINOPATHY GRADE'),
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.9,
                         color: AppColors.muted,
@@ -466,7 +467,7 @@ class _ResultScreenState extends State<ResultScreen> {
                               ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: i == activeIndex
                                     ? AppColors.amber
@@ -490,7 +491,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       trailing: Text(
                         eye.code,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                           color: AppColors.muted,
@@ -746,13 +747,42 @@ class _FundusPreview extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 16 / 10,
-            child: imagePath != null
-                ? Image.file(File(imagePath!), fit: BoxFit.cover)
-                : Image.asset(
-                    'assets/images/fundus_sample.jpg',
-                    fit: BoxFit.cover,
-                    semanticLabel: 'Fundus photograph',
-                  ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                imagePath != null
+                    ? Image.file(File(imagePath!), fit: BoxFit.cover)
+                    : Image.asset(
+                        'assets/images/fundus_sample.jpg',
+                        fit: BoxFit.cover,
+                        semanticLabel: 'Fundus photograph',
+                      ),
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final w = c.maxWidth;
+                    final h = c.maxHeight;
+                    return Stack(
+                      children: [
+                        CustomPaint(
+                          size: Size(w, h),
+                          painter: _RetinaMarkPainter(),
+                        ),
+                        Positioned(
+                          left: w * 0.71 - 46,
+                          top: h * 0.5 - 30,
+                          child: _MarkLabel(text: t('Optic disc')),
+                        ),
+                        Positioned(
+                          left: w * 0.35 - 46,
+                          top: h * 0.525 + 22,
+                          child: _MarkLabel(text: t('Macula / fovea')),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           Positioned(
             left: 12,
@@ -776,7 +806,7 @@ class _FundusPreview extends StatelessWidget {
                   Text(
                     eyeLabel,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFFDCE6FF),
                     ),
@@ -802,7 +832,7 @@ class _FundusPreview extends StatelessWidget {
                 child: Text(
                   t('Sample image'),
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFFDCE6FF),
                   ),
@@ -810,6 +840,61 @@ class _FundusPreview extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Draws the optic disc ring and the macula/fovea ring on top of the fundus image.
+/// Positions match the website sample (disc on the right, macula on the left).
+class _RetinaMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final disc = Offset(size.width * 0.71, size.height * 0.5);
+    final discR = size.height * 0.11;
+    final fovea = Offset(size.width * 0.35, size.height * 0.525);
+    final foveaR = size.height * 0.075;
+
+    final discPaint = Paint()
+      ..color = const Color(0xFFFFD166)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    canvas.drawCircle(disc, discR, discPaint);
+
+    final foveaPaint = Paint()
+      ..color = const Color(0xFF5CE1E6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    canvas.drawCircle(fovea, foveaR, foveaPaint);
+
+    final dot = Paint()..color = const Color(0xFF5CE1E6);
+    canvas.drawCircle(fovea, 3.5, dot);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MarkLabel extends StatelessWidget {
+  final String text;
+
+  const _MarkLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xB3091026),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFFFFFFFF),
+        ),
       ),
     );
   }
@@ -865,7 +950,7 @@ class _ConfidenceDonut extends StatelessWidget {
                 Text(
                   t('CONFIDENCE'),
                   style: const TextStyle(
-                    fontSize: 7.5,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
                     color: AppColors.muted,
@@ -914,7 +999,7 @@ class _FindingRow extends StatelessWidget {
           Text(
             t(item.state).toUpperCase(),
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
               color: AppColors.muted,

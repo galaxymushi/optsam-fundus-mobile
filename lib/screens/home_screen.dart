@@ -617,7 +617,7 @@ class _WeekCard extends StatelessWidget {
                         Text(
                           _dayLabel(i),
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             color: AppColors.hint,
                           ),
